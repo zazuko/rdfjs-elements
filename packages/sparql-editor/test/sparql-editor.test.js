@@ -124,6 +124,21 @@ describe('SparqlEditor', () => {
     expect((await nextParse).detail.query.queryType).to.equal('ASK')
   })
 
+  it('auto-parses a value set while disconnected after reconnecting', async () => {
+    const el = await fixture(
+      html`<sparql-editor auto-parse .parseDelay="${50}"></sparql-editor>`
+    )
+    await el.ready
+    const parent = el.parentElement
+    el.remove()
+    el.value = 'SELECT * WHERE { ?s ?p ?o }'
+
+    const parsed = oneEvent(el, 'parsed')
+    parent.append(el)
+
+    expect((await parsed).detail.query.queryType).to.equal('SELECT')
+  })
+
   it('parses a value set during the previous parsed event', async () => {
     const el = await fixture(html`<sparql-editor></sparql-editor>`)
     await el.ready
@@ -188,6 +203,21 @@ describe('SparqlEditor', () => {
     await oneEvent(el, 'parsing-failed')
 
     // then
+    expect(el.shadowRoot.querySelector('[part=error]')).to.be.ok
+  })
+
+  it('clears the previous error highlight while retrying a parse', async () => {
+    const value = 'SELECT { ?s ?p ?o } WHERE { ?s ?p ?o }'
+    const el = fixtureSync(
+      html`<sparql-editor .value="${value}"></sparql-editor>`
+    )
+    await oneEvent(el, 'parsing-failed')
+    expect(el.shadowRoot.querySelector('[part=error]')).to.be.ok
+
+    const retry = el.parse()
+    expect(el.shadowRoot.querySelector('[part=error]')).to.be.null
+
+    await retry
     expect(el.shadowRoot.querySelector('[part=error]')).to.be.ok
   })
 
