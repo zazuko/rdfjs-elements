@@ -22,14 +22,18 @@ describe('RdfjsEditor', () => {
     const el = await fixture(
       html`<rdf-editor format="application/ld+json"></rdf-editor> `
     )
-    parsers.set('application/ld+json', quads)
-
-    // when
     await el.ready
     parsers.set('application/ld+json', quads)
-    el.codeMirror.editor.setValue('foo')
-    CodeMirror.signal(el.codeMirror.editor, 'blur')
-    await oneEvent(el, 'quads-changed')
+    const editor = el.codeMirror.editor
+    editor.focus()
+    editor.replaceSelection('foo')
+    expect(el.value).to.equal('foo')
+    expect(el.isParsing).to.be.false
+
+    // when
+    const parsed = oneEvent(el, 'quads-changed')
+    editor.getInputField().blur()
+    await parsed
 
     // then
     expect(el.quads).to.deep.eq(quads)
@@ -227,6 +231,29 @@ describe('RdfjsEditor', () => {
       expect(error).to.be.a('Error')
     })
 
+    it('highlights the line reported by the RDF parser', async () => {
+      // given
+      const format = 'application/x-rdf-test-error'
+      const el = await fixture(
+        html`<rdf-editor format="${format}"></rdf-editor>`
+      )
+      await el.ready
+      const error = Object.assign(new Error('Invalid RDF'), {
+        context: { line: 2 },
+      })
+      parsers.set(format, error)
+
+      // when
+      const failed = oneEvent(el, 'parsing-failed')
+      el.value = 'first line\ninvalid line\nthird line'
+      await failed
+
+      // then
+      const mark = el.shadowRoot.querySelector('[part=error]')
+      expect(mark.textContent).to.equal('invalid line')
+      expect(mark.title).to.equal(error.message)
+    })
+
     it('gets quads coming from parser', async () => {
       // given
       const el = await fixture(html`<rdf-editor format="foo/bar"></rdf-editor>`)
@@ -422,6 +449,7 @@ describe('RdfjsEditor', () => {
       const editor = await fixture(
         html`<rdf-editor format="foo/bar"></rdf-editor>`
       )
+      await editor.ready
 
       // when
       editor.readonly = true
@@ -429,6 +457,22 @@ describe('RdfjsEditor', () => {
 
       // then
       expect(editor.getAttribute('readonly')).not.to.be.null
+    })
+
+    it('applies read-only mode on initialization and when toggled', async () => {
+      // given
+      const el = await fixture(
+        html`<rdf-editor format="application/ld+json" readonly></rdf-editor>`
+      )
+      await el.ready
+      expect(el.codeMirror.editor.getOption('readOnly')).to.be.true
+
+      // when
+      el.readonly = false
+      await el.updateComplete
+
+      // then
+      expect(el.codeMirror.editor.getOption('readOnly')).to.be.false
     })
   })
 

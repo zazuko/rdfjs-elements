@@ -85,6 +85,27 @@ describe('SparqlEditor', () => {
     expect(el.codeMirror.editor.getValue()).to.eq('SELECT * WHERE { ?s ?p ?o }')
   })
 
+  it('automatically parses the latest edit without waiting for blur', async () => {
+    // given
+    const el = await fixture(
+      html`<sparql-editor auto-parse .parseDelay="${50}"></sparql-editor>`
+    )
+    await el.ready
+    const editor = el.codeMirror.editor
+    editor.focus()
+
+    // when
+    const parsed = oneEvent(el, 'parsed')
+    editor.replaceSelection('SELECT')
+    editor.replaceSelection(' * WHERE { ?s ?p ?o }')
+    expect(el.isParsing).to.be.false
+    const { detail } = await parsed
+
+    // then
+    expect(detail.query.queryType).to.equal('SELECT')
+    expect(editor.hasFocus()).to.be.true
+  })
+
   it('dispatches event when parsing fails', async () => {
     // given
     const value = 'SELECT { ?s ?p ?o } WHERE { ?s ?p ?o }'
