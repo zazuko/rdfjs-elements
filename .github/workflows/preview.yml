@@ -1,6 +1,11 @@
 name: Netlify
 
-on: push
+on:
+  push:
+    branches-ignore:
+      - 'dependabot/**'
+    tags:
+      - '**'
 
 jobs:
   Deploy:
