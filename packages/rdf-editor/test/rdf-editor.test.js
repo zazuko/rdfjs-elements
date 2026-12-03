@@ -155,6 +155,29 @@ describe('RdfjsEditor', () => {
       expect(contentDOM.querySelector('.cm-line span[class]')).to.be.ok
     })
 
+    it('continues highlighting when a JSON-LD keyword cannot be decoded', async () => {
+      const el = await fixture(
+        html`<rdf-editor format="application/ld+json"></rdf-editor>`
+      )
+      await el.ready
+      const { contentDOM } = el.codeMirror.editor
+      const parse = JSON.parse
+
+      // The JSON grammar rejects malformed strings before highlighting sees them.
+      JSON.parse = (text, reviver) => {
+        if (text === '"@id"') throw new SyntaxError('Invalid JSON string')
+        return parse(text, reviver)
+      }
+      try {
+        el.value = '{"@id":"http://example.org/s","@type":"Thing"}'
+      } finally {
+        JSON.parse = parse
+      }
+
+      const keywords = [...contentDOM.querySelectorAll('.cm-jsonld-keyword')]
+      expect(keywords.map(mark => mark.textContent)).to.deep.equal(['"@type"'])
+    })
+
     it('setting via property set code mirror mode', async () => {
       // given
       const el = await fixture(
@@ -512,6 +535,21 @@ describe('RdfjsEditor', () => {
   })
 
   describe('.readonly', () => {
+    it('applies read-only mode when set on the CodeMirror wrapper', async () => {
+      const wrapper = await fixture(html`<rdfjs-codemirror></rdfjs-codemirror>`)
+      const { editor } = wrapper
+
+      wrapper.readonly = true
+      expect(wrapper.hasAttribute('readonly')).to.be.true
+      expect(editor.state.readOnly).to.be.true
+      expect(editor.contentDOM.isContentEditable).to.be.false
+
+      wrapper.readonly = false
+      expect(wrapper.hasAttribute('readonly')).to.be.false
+      expect(editor.state.readOnly).to.be.false
+      expect(editor.contentDOM.isContentEditable).to.be.true
+    })
+
     it('should reflect attribute', async () => {
       // given
       const editor = await fixture(
