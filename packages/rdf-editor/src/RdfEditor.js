@@ -24,6 +24,27 @@ const notation3Language = StreamLanguage.define(turtle)
 
 const $rdf = Symbol('env')
 
+function parsedPrefixesEvent(parsedPrefixes) {
+  const prefixes = {}
+  const customPrefixes = { ...parsedPrefixes }
+
+  for (const [prefix, ns] of Object.entries(parsedPrefixes)) {
+    if (prefix in builders) {
+      prefixes[prefix] = ns
+      delete customPrefixes[prefix]
+    }
+  }
+
+  return new CustomEvent('prefixes-parsed', {
+    detail: {
+      prefixes: {
+        ...prefixes,
+        ...customPrefixes,
+      },
+    },
+  })
+}
+
 /**
  * A text editor custom element which parses and serializes RDF/JS Quads using a selected RDF format.
  *
@@ -187,14 +208,7 @@ export class RdfEditor extends Editor {
 
     const quadStream = this.$rdf.formats.parsers.import(format, inputStream)
     if (!quadStream) {
-      this.dispatchEvent(
-        new CustomEvent('parsing-failed', {
-          detail: {
-            notFound: true,
-          },
-        })
-      )
-      return
+      throw { notFound: true }
     }
 
     quadStream.on('prefix', (prefix, ns) => {
@@ -204,15 +218,20 @@ export class RdfEditor extends Editor {
       quads.push(quad)
     }
 
+    return { quads, prefixes }
+  }
+
+  _publishParseResult(result, dispatch) {
+    const { quads, prefixes } = result
     this[Quads] = quads
-    this.dispatchEvent(
+    dispatch(
       new CustomEvent('quads-changed', {
         detail: {
           value: quads,
         },
       })
     )
-    this.__notifyParsedPrefixes(prefixes)
+    dispatch(parsedPrefixesEvent(prefixes))
   }
 
   async __serialize() {

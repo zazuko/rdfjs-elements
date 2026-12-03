@@ -54,6 +54,22 @@
             },
             {
               "kind": "method",
+              "name": "_publishParseResult",
+              "parameters": [
+                {
+                  "name": "result"
+                },
+                {
+                  "name": "dispatch"
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "_clearParseResult"
+            },
+            {
+              "kind": "method",
               "name": "_errorLine",
               "parameters": [
                 {
@@ -82,11 +98,11 @@
           ],
           "events": [
             {
-              "name": "parsed",
               "type": {
                 "text": "CustomEvent<{ value: string; query: object }>"
               },
-              "description": "when the editor contents have changed and have been successfully parsed"
+              "description": "when the editor contents have changed and have been successfully parsed",
+              "name": "parsed"
             },
             {
               "type": {

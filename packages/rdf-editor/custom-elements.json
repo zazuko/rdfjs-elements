@@ -99,6 +99,18 @@
             },
             {
               "kind": "method",
+              "name": "_publishParseResult",
+              "parameters": [
+                {
+                  "name": "result"
+                },
+                {
+                  "name": "dispatch"
+                }
+              ]
+            },
+            {
+              "kind": "method",
               "name": "__serialize"
             },
             {
@@ -174,20 +186,6 @@
           ],
           "events": [
             {
-              "name": "parsing-failed",
-              "type": {
-                "text": "CustomEvent<{ notFound?: boolean; error?: Error; }>"
-              },
-              "description": "when the editor contents have changed and but failed to parse. Check `detail.noParser` (boolean) or `detail.error` properties for the reason"
-            },
-            {
-              "name": "quads-changed",
-              "type": {
-                "text": "CustomEvent<{ quads: Quad[]; }>"
-              },
-              "description": "when the editor contents have changed and have been successfully parsed"
-            },
-            {
               "name": "serialized",
               "type": {
                 "text": "CustomEvent"
@@ -199,6 +197,20 @@
                 "text": "CustomEvent<{ prefixes: Record<string, string>; }>"
               },
               "description": "prefixes returned by parser"
+            },
+            {
+              "type": {
+                "text": "CustomEvent<{ quads: Quad[]; }>"
+              },
+              "description": "when the editor contents have changed and have been successfully parsed",
+              "name": "quads-changed"
+            },
+            {
+              "type": {
+                "text": "CustomEvent<{ notFound?: boolean; error?: Error; }>"
+              },
+              "description": "when the editor contents have changed and but failed to parse. Check `detail.noParser` (boolean) or `detail.error` properties for the reason",
+              "name": "parsing-failed"
             }
           ],
           "attributes": [

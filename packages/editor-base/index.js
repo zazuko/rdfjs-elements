@@ -130,6 +130,7 @@ export default class Editor extends LitElement {
     super.disconnectedCallback()
     this.removeAttribute('ready')
     this.#debouncedParse?.cancel()
+    if (this.isParsing) this.#dirty = true
   }
 
   get _prefixes() {
@@ -213,6 +214,14 @@ export default class Editor extends LitElement {
 
     const view = this.#view
     const doc = view?.state.doc
+    const { format, isConnected, ready, value } = this
+    const isCurrent = () =>
+      this.ready === ready &&
+      this.isConnected === isConnected &&
+      this.format === format &&
+      this.#view === view &&
+      (view ? view.state.doc === doc : this.value === value)
+
     if (view?.state.field(errorHighlight).size) {
       view.dispatch({ effects: setError.of(Decoration.none) })
     }
@@ -220,20 +229,22 @@ export default class Editor extends LitElement {
     this.#dirty = false
     this.isParsing = true
     try {
-      await this._parse()
+      const result = await this._parse()
+      if (isCurrent()) {
+        this._publishParseResult?.(result, event => {
+          if (isCurrent()) this.dispatchEvent(event)
+        })
+      }
     } catch (error) {
-      if (
-        view &&
-        view === this.#view &&
-        doc === view.state.doc &&
-        this._errorLine
-      ) {
+      if (!isCurrent()) return
+      this._clearParseResult?.()
+      if (view && this._errorLine) {
         this.#highlightError(this._errorLine(error))
       }
 
       this.dispatchEvent(
         new CustomEvent('parsing-failed', {
-          detail: { error },
+          detail: error,
         })
       )
     } finally {

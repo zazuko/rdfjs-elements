@@ -429,9 +429,7 @@ describe('RdfjsEditor', () => {
       )
 
       // when
-      const {
-        detail: { error },
-      } = await oneEvent(el, 'parsing-failed')
+      const { detail: error } = await oneEvent(el, 'parsing-failed')
 
       // then
       expect(error).to.be.a('Error')
@@ -477,6 +475,50 @@ describe('RdfjsEditor', () => {
       // then
       expect(el.quads).to.deep.eq(expected)
       expect(detail.value).to.deep.eq(expected)
+    })
+
+    it('only emits quads from the current document when a parse is pending', async () => {
+      const format = 'application/x-rdf-test-stale-parse'
+      const started = Promise.withResolvers()
+      const paused = Promise.withResolvers()
+      const obsoleteQuad = RDF.quad(RDF.blankNode(), rdf.type, schema.Person)
+      const latestQuad = RDF.quad(RDF.blankNode(), rdf.type, schema.Thing)
+
+      parsers.set(format, {
+        *[Symbol.iterator]() {
+          started.resolve()
+          yield paused.promise.then(() => obsoleteQuad)
+        },
+      })
+
+      const el = fixtureSync(
+        html`<rdf-editor
+          format="${format}"
+          .value="${'original text'}"
+        ></rdf-editor>`
+      )
+      const emitted = []
+      el.addEventListener('quads-changed', event =>
+        emitted.push(event.detail.value)
+      )
+      await started.promise
+
+      const latest = new Promise(resolve => {
+        el.addEventListener('quads-changed', event => {
+          if (event.detail.value.includes(latestQuad)) resolve()
+        })
+      })
+      parsers.set(format, [latestQuad])
+      const editor = el.codeMirror.editor
+      editor.dispatch({
+        changes: { from: 0, to: editor.state.doc.length, insert: 'new text' },
+      })
+      await el.parse()
+      paused.resolve()
+
+      await latest
+      expect(emitted).to.deep.equal([[latestQuad]])
+      expect(el.quads).to.deep.equal([latestQuad])
     })
 
     it('sets serialized string to the editor', async () => {
