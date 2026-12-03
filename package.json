@@ -34,7 +34,7 @@
     "@web/dev-server-esbuild": "^1.0.4",
     "@web/dev-server-rollup": "^0.6.4",
     "@web/test-runner": "^1.0.1",
-    "c8": "^7.7.2",
+    "c8": "^12.0.0",
     "eslint": "^9",
     "eslint-config-prettier": "^10.1.8",
     "husky": "^9.1.7",
