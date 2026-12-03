@@ -22,6 +22,8 @@ const config = {
       entries: [{ find: 'crypto', replacement: 'crypto-js' }],
     }),
     fromRollup(commonjs)({
+      strictRequires: false,
+      requireReturnsDefault: 'preferred',
       exclude: [
         '**/node_modules/@open-wc/**/*',
         '**/node_modules/chai/**/*',

@@ -53,7 +53,7 @@
     "clownface": "^2.0.2",
     "get-stream": "^6.0.1",
     "mocha": "^12.0.3",
-    "mocha-chai-jest-snapshot": "^1.1.4",
+    "mocha-chai-jest-snapshot": "^1.1.8",
     "string-to-stream": "^3.0.1"
   },
   "publishConfig": {
