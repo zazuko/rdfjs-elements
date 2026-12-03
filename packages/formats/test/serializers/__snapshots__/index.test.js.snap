@@ -1,4 +1,4 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
 exports[`@rdfjs-elements/formats-pretty/serializers turtle preserves line breaks in literals 1`] = `
 "
