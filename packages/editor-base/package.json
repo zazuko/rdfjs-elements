@@ -14,9 +14,11 @@
     "analyze:lit": "lit-analyzer --strict --quiet --rules.no-invalid-css off"
   },
   "dependencies": {
+    "@codemirror/commands": "^6",
+    "@codemirror/language": "^6",
+    "@codemirror/state": "^6",
+    "@codemirror/view": "^6",
     "@tpluscode/rdf-ns-builders": ">=3.0.2",
-    "@vanillawc/wc-codemirror": "^1.9.7",
-    "codemirror": "^5.61.1",
     "lit": "^3",
     "throttle-debounce": "^3.0.1"
   },

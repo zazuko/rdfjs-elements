@@ -16,6 +16,7 @@
     "build": "vite build"
   },
   "dependencies": {
+    "@kurrawongai/codemirror-lang-sparql12": "^0.9.0",
     "@rdfjs-elements/editor-base": "^0.5.1",
     "sparqljs": "^3.7.3"
   },

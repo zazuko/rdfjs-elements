@@ -1,5 +1,12 @@
-/* global CodeMirror */
-import { html, fixture, expect, nextFrame, oneEvent } from '@open-wc/testing'
+import { language, syntaxTree } from '@codemirror/language'
+import {
+  html,
+  fixture,
+  fixtureSync,
+  expect,
+  nextFrame,
+  oneEvent,
+} from '@open-wc/testing'
 import { rdf, schema } from '@tpluscode/rdf-ns-builders'
 import EnvironmentMixin from '@rdfjs-elements/editor-base/EnvironmentMixin.js'
 import TestEnvironment from '@rdfjs-elements/testing/TestEnvironment.js'
@@ -17,22 +24,31 @@ describe('RdfjsEditor', () => {
     serializers.set('text/turtle', '')
   })
 
+  it('leaves the CodeMirror 5 tag available', () => {
+    expect(customElements.get('wc-codemirror')).to.be.undefined
+  })
+
   it('parses content on blur', async () => {
     // given
-    const el = await fixture(
-      html`<rdf-editor format="application/ld+json"></rdf-editor> `
-    )
+    const format = 'application/x-rdf-test-blur'
+    parsers.set(format, [])
+    const el = fixtureSync(html`<rdf-editor format="${format}"></rdf-editor>`)
+    await oneEvent(el, 'quads-changed')
     await el.ready
-    parsers.set('application/ld+json', quads)
-    const editor = el.codeMirror.editor
+    parsers.set(format, quads)
+    const wrapper = el.codeMirror
+    expect(wrapper.localName).to.equal('rdfjs-codemirror')
+    const editor = wrapper.editor
+    expect(editor.dom.parentElement).to.equal(wrapper)
+    expect(wrapper.querySelector('[part="CodeMirror-gutters"]')).to.be.ok
     editor.focus()
-    editor.replaceSelection('foo')
+    editor.dispatch(editor.state.replaceSelection('foo'))
     expect(el.value).to.equal('foo')
     expect(el.isParsing).to.be.false
 
     // when
     const parsed = oneEvent(el, 'quads-changed')
-    editor.getInputField().blur()
+    editor.contentDOM.blur()
     await parsed
 
     // then
@@ -41,36 +57,31 @@ describe('RdfjsEditor', () => {
 
   it('parses content on blur only when contents have changed', async () => {
     // given
-    const el = await fixture(
-      html`<rdf-editor
-        format="application/ld+json"
-        .quads="${quads}"
-      ></rdf-editor> `
-    )
+    const format = 'application/x-rdf-test-unchanged'
+    parsers.set(format, quads)
+    const el = fixtureSync(html`<rdf-editor format="${format}"></rdf-editor>`)
+    await oneEvent(el, 'quads-changed')
     await el.ready
+    const parsedQuads = el.quads
 
     // when
-    CodeMirror.signal(el.codeMirror.editor, 'blur')
+    el.codeMirror.editor.focus()
+    el.codeMirror.editor.contentDOM.blur()
 
     // then
-    expect(el.quads).to.eq(quads)
+    expect(el.isParsing).to.be.false
+    expect(el.quads).to.eq(parsedQuads)
   })
 
   it('emits even when prefixes are returned as parser events', async () => {
     // given
-    const el = await fixture(
-      html`<rdf-editor
-        format="application/ld+json"
-        .quads="${quads}"
-      ></rdf-editor> `
-    )
-    parsers.set('application/ld+json', quads, {
+    const format = 'application/x-rdf-test-prefixes'
+    parsers.set(format, quads, {
       schema: 'http://schema.org/',
     })
-    await el.ready
+    const el = fixtureSync(html`<rdf-editor format="${format}"></rdf-editor>`)
 
     // when
-    CodeMirror.signal(el.codeMirror.editor, 'blur')
     const {
       detail: { prefixes },
     } = await oneEvent(el, 'prefixes-parsed')
@@ -82,6 +93,68 @@ describe('RdfjsEditor', () => {
   })
 
   describe('.format', () => {
+    const triple = '<http://example.org/s> <http://example.org/p> "value"'
+    const samples = [
+      ['application/ld+json', '{"@id":"http://example.org/s"}', 'JsonText'],
+      ['application/rdf+xml', '<rdf:RDF xmlns:rdf="http://example.org/"/>'],
+      ['application/n-triples', `${triple} .`, 'NTriplesDoc'],
+      [
+        'application/n-quads',
+        `${triple} <http://example.org/g> .`,
+        'NQuadsDoc',
+      ],
+      ['text/turtle', `${triple} .`, 'TurtleDoc'],
+      ['text/n3', `${triple} .`],
+      ['application/trig', `<http://example.org/g> { ${triple} . }`, 'TrigDoc'],
+    ]
+
+    for (const [format, value, root] of samples) {
+      it(`highlights ${format}`, async () => {
+        const el = await fixture(
+          html`<rdf-editor format="${format}" .value="${value}"></rdf-editor>`
+        )
+        await el.ready
+
+        const { state, contentDOM } = el.codeMirror.editor
+        expect(contentDOM.querySelector('.cm-line span[class]')).to.be.ok
+        if (root) expect(syntaxTree(state).topNode.name).to.equal(root)
+      })
+    }
+
+    it('highlights JSON-LD keywords distinctly and updates them on edits', async () => {
+      const value = String.raw`{"@context":{"name":"@id"},"\u0040type":"Person","@custom":"contains @context"}`
+      const el = await fixture(
+        html`<rdf-editor
+          format="application/ld+json"
+          .value="${value}"
+        ></rdf-editor>`
+      )
+      await el.ready
+      const { contentDOM } = el.codeMirror.editor
+      const keywords = () =>
+        [...contentDOM.querySelectorAll('.cm-jsonld-keyword')].map(
+          mark => mark.textContent
+        )
+
+      expect(keywords()).to.deep.equal([
+        '"@context"',
+        '"@id"',
+        String.raw`"\u0040type"`,
+      ])
+      expect(
+        getComputedStyle(contentDOM.querySelector('.cm-jsonld-keyword'))
+          .fontWeight
+      ).to.equal('700')
+
+      el.value = '{"@graph":[{"name":"example"}]}'
+      expect(keywords()).to.deep.equal(['"@graph"'])
+
+      el.format = 'application/json'
+      await el.updateComplete
+      expect(keywords()).to.be.empty
+      expect(contentDOM.querySelector('.cm-line span[class]')).to.be.ok
+    })
+
     it('setting via property set code mirror mode', async () => {
       // given
       const el = await fixture(
@@ -94,7 +167,7 @@ describe('RdfjsEditor', () => {
       await nextFrame()
 
       // then
-      expect(el.codeMirror.editor.getMode().name).to.equal('turtle')
+      expect(el.codeMirror.editor.state.facet(language).name).to.equal('turtle')
     })
 
     it('setting via property set code mirror mode', async () => {
@@ -112,7 +185,7 @@ describe('RdfjsEditor', () => {
       await nextFrame()
 
       // then
-      expect(el.codeMirror.editor.getMode().name).to.equal('turtle')
+      expect(el.codeMirror.editor.state.facet(language).name).to.equal('turtle')
     })
 
     it('setting via property reflects attribute', async () => {
@@ -146,7 +219,7 @@ describe('RdfjsEditor', () => {
       await nextFrame()
 
       // then
-      expect(el.codeMirror.editor.getMode().name).to.equal('turtle')
+      expect(el.codeMirror.editor.state.facet(language).name).to.equal('turtle')
     })
 
     it('setting serializes quads in new format', async () => {
@@ -164,15 +237,12 @@ describe('RdfjsEditor', () => {
       serializers.set('text/turtle', after)
 
       // when
+      const serialized = oneEvent(el, 'serialized')
       el.format = 'text/turtle'
+      await serialized
 
       // then
-      const value = await new Promise(resolve =>
-        el.codeMirror.editor.on('change', editor => {
-          resolve(editor.getValue())
-        })
-      )
-      expect(value).to.equal('bar')
+      expect(el.value).to.equal('bar')
     })
 
     it('does not serializes quads in new format when no-reserialize is set', async () => {
@@ -202,9 +272,9 @@ describe('RdfjsEditor', () => {
   describe('.quads', () => {
     it('dispatches event when parser is not found', async () => {
       // given
-      const el = await fixture(html`<rdf-editor format="foo/bar"></rdf-editor>`)
-      await el.ready
-      el.parse()
+      const el = fixtureSync(
+        html`<rdf-editor format="application/x-rdf-test-missing"></rdf-editor>`
+      )
 
       // when
       const {
@@ -217,10 +287,9 @@ describe('RdfjsEditor', () => {
 
     it('dispatches event when parser throws', async () => {
       // given
-      const el = await fixture(html`<rdf-editor format="foo/bar"></rdf-editor>`)
-      await el.ready
-      parsers.set('foo/bar', new Error('Parsing fails'))
-      el.parse()
+      const format = 'application/x-rdf-test-throws'
+      parsers.set(format, new Error('Parsing fails'))
+      const el = fixtureSync(html`<rdf-editor format="${format}"></rdf-editor>`)
 
       // when
       const {
@@ -234,9 +303,9 @@ describe('RdfjsEditor', () => {
     it('highlights the line reported by the RDF parser', async () => {
       // given
       const format = 'application/x-rdf-test-error'
-      const el = await fixture(
-        html`<rdf-editor format="${format}"></rdf-editor>`
-      )
+      parsers.set(format, [])
+      const el = fixtureSync(html`<rdf-editor format="${format}"></rdf-editor>`)
+      await oneEvent(el, 'quads-changed')
       await el.ready
       const error = Object.assign(new Error('Invalid RDF'), {
         context: { line: 2 },
@@ -256,11 +325,10 @@ describe('RdfjsEditor', () => {
 
     it('gets quads coming from parser', async () => {
       // given
-      const el = await fixture(html`<rdf-editor format="foo/bar"></rdf-editor>`)
-      await el.ready
+      const format = 'application/x-rdf-test-quads'
       const expected = [RDF.quad(RDF.blankNode(), rdf.type, schema.Person)]
-      parsers.set('foo/bar', expected)
-      el.parse()
+      parsers.set(format, expected)
+      const el = fixtureSync(html`<rdf-editor format="${format}"></rdf-editor>`)
 
       // when
       const { detail } = await oneEvent(el, 'quads-changed')
@@ -281,7 +349,7 @@ describe('RdfjsEditor', () => {
       await oneEvent(el, 'serialized')
 
       // then
-      expect(el.codeMirror.editor.getValue()).to.equal('foo bar')
+      expect(el.codeMirror.editor.state.doc.toString()).to.equal('foo bar')
       expect(el.value).to.equal('foo bar')
     })
 
@@ -298,7 +366,7 @@ describe('RdfjsEditor', () => {
       await oneEvent(el, 'serialized')
 
       // then
-      expect(el.codeMirror.editor.getValue()).to.equal('foo bar')
+      expect(el.codeMirror.editor.state.doc.toString()).to.equal('foo bar')
       expect(el.value).to.equal('foo bar')
     })
 
@@ -465,14 +533,18 @@ describe('RdfjsEditor', () => {
         html`<rdf-editor format="application/ld+json" readonly></rdf-editor>`
       )
       await el.ready
-      expect(el.codeMirror.editor.getOption('readOnly')).to.be.true
+      expect(el.codeMirror.readonly).to.be.true
+      expect(el.codeMirror.editor.state.readOnly).to.be.true
+      expect(el.codeMirror.editor.contentDOM.isContentEditable).to.be.false
 
       // when
       el.readonly = false
       await el.updateComplete
 
       // then
-      expect(el.codeMirror.editor.getOption('readOnly')).to.be.false
+      expect(el.codeMirror.readonly).to.be.false
+      expect(el.codeMirror.editor.state.readOnly).to.be.false
+      expect(el.codeMirror.editor.contentDOM.isContentEditable).to.be.true
     })
   })
 
@@ -490,7 +562,7 @@ describe('RdfjsEditor', () => {
       await oneEvent(el, 'serialized')
 
       // then
-      expect(el.codeMirror.editor.getValue()).to.equal('after')
+      expect(el.codeMirror.editor.state.doc.toString()).to.equal('after')
       expect(el.value).to.equal('after')
     })
 
@@ -511,7 +583,7 @@ describe('RdfjsEditor', () => {
       await oneEvent(el, 'serialized')
 
       // then
-      expect(el.codeMirror.editor.getValue()).to.equal('after')
+      expect(el.codeMirror.editor.state.doc.toString()).to.equal('after')
       expect(el.value).to.equal('after')
     })
 
@@ -526,7 +598,7 @@ describe('RdfjsEditor', () => {
       await nextFrame()
 
       // then
-      expect(el.codeMirror.editor.getValue()).to.equal('')
+      expect(el.codeMirror.editor.state.doc.toString()).to.equal('')
       expect(el.value).to.be.eq('')
     })
   })

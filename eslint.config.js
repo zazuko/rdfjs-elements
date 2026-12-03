@@ -3,14 +3,7 @@ import wc from '@open-wc/eslint-config'
 import prettier from 'eslint-config-prettier'
 
 export default defineConfig([
-  globalIgnores([
-    'packages/rdf-editor/src/mode/',
-    'node_modules',
-    'coverage/',
-    'dist/',
-    '*.cjs',
-    '*.d.ts',
-  ]),
+  globalIgnores(['node_modules', 'coverage/', 'dist/', '*.cjs', '*.d.ts']),
   wc,
   prettier,
   {

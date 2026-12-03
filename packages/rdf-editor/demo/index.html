@@ -55,11 +55,13 @@
       </style>
     </template>
     <template data-element="rdf-editor" data-target="host">
-      <rdf-editor style="height: 200px" format="application/trig" value='@base <http://example.com> .
+      <rdf-editor style="height: 200px" format="application/trig" value='@base <http://example.com/> .
 @prefix schema: <http://schema.org/> .
 
-<john-doe> a schema:Person ;
-  schema:name "John Doe" .'></rdf-editor>
+<people> {
+  <john-doe> a schema:Person ;
+    schema:name "John Doe" .
+}'></rdf-editor>
     </template>
   </api-viewer>
 </section>

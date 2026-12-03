@@ -10,6 +10,30 @@ Custom elements wrapping RDF/JS libraries
 | [`rdf‑snippet`](packages/rdf-snippet) | [![Published on npm](https://img.shields.io/npm/v/@rdfjs-elements/rdf-snippet.svg)](https://www.npmjs.com/package/@rdfjs-elements/rdf-snippet)| [API/Demo](https://zazuko.github.io/rdfjs-elements/rdf-snippet) | Snippet viewer with ability to switch between RDF representations |
 | [`sparql‑editor`](packages/sparql-editor) | [![Published on npm](https://img.shields.io/npm/v/@rdfjs-elements/sparql-editor.svg)](https://www.npmjs.com/package/@rdfjs-elements/sparql-editor)| [API/Demo](https://zazuko.github.io/rdfjs-elements/sparql-editor) | Text editor for SPARQL |
 
+## Upgrading to CodeMirror 6
+
+The RDF and SPARQL editors still expose the underlying editor as
+`element.codeMirror.editor`. After `await element.ready`, that property
+contains a CodeMirror 6 `EditorView`. Use the component's `value` property to
+read or replace the full text. Use the view for editor-specific operations.
+
+| CodeMirror 5 | CodeMirror 6 |
+| -- | -- |
+| `editor.getValue()` | `editor.state.doc.toString()` |
+| `editor.setValue(text)` | `element.value = text` |
+| `editor.refresh()` | `editor.requestMeasure()` |
+
+Use the [CodeMirror migration guide](https://codemirror.net/docs/migration/)
+for transactions, selections, and extensions. The new `<rdfjs-codemirror>`
+wrapper can coexist with the CodeMirror 5 `<wc-codemirror>` element. If you
+select the wrapper by tag name, update your selector to `rdfjs-codemirror`.
+
+The [RDF editor](packages/rdf-editor#css-shadow-parts) and
+[SPARQL editor](packages/sparql-editor#css-shadow-parts) list the available
+CSS parts. Update selectors that referenced CodeMirror 5's scrollbars,
+fillers, sizer, lines, cursors, or measurement elements. The RDF editor
+displays JavaScript, ECMAScript, and TypeScript MIME types as plain text.
+
 ## Other packages
 
 | Package | | Description |

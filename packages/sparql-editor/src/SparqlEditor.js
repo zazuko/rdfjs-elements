@@ -1,14 +1,17 @@
+import { sparqlLanguage } from '@kurrawongai/codemirror-lang-sparql12'
 import Editor from '@rdfjs-elements/editor-base'
 import Sparql from 'sparqljs'
-import './mode/sparql.js'
 
 const Parsed = Symbol('sparql-object')
+const format = 'application/sparql-query'
 const generator = new Sparql.Generator()
 
 /**
  * A text editor custom element which highlights and parses SPARQL queries.
  *
- * It uses [sparqljs](https://npm.im/sparqljs) to parse the query text.
+ * CodeMirror 6 uses Kurrawong's SPARQL 1.2 draft grammar for highlighting.
+ * [sparqljs](https://npm.im/sparqljs) parses the query text and determines
+ * which queries the component accepts.
  *
  * ## Usage
  *
@@ -23,10 +26,10 @@ const generator = new Sparql.Generator()
  * FROM <john-doe>
  * WHERE {
  *   <john-doe> a schema:Person ;
- *   schema:name "John Doe" .
+ *     schema:name "John Doe" .
  * }`
  *
- * const template = html`<rdf-editor prefixes="schema" baseIRI="http://example.com/" .value="${value}"></rdf-editor>`
+ * const template = html`<sparql-editor prefixes="schema" base-iri="http://example.com/" .value="${value}"></sparql-editor>`
  * ```
  *
  * @prop {string} value - The raw contents of the code editor
@@ -39,6 +42,8 @@ const generator = new Sparql.Generator()
  * @fires {CustomEvent} parsing-failed - when there as in an error in parsing the query
  */
 export class SparqlEditor extends Editor {
+  static languages = new Map([[format, sparqlLanguage]])
+
   static get properties() {
     return {
       baseIRI: { type: String, attribute: 'base-iri' },
@@ -47,7 +52,7 @@ export class SparqlEditor extends Editor {
 
   // eslint-disable-next-line class-methods-use-this
   get format() {
-    return 'application/sparql-query'
+    return format
   }
 
   get query() {
@@ -66,13 +71,14 @@ export class SparqlEditor extends Editor {
   }
 
   async _parse() {
+    const { value } = this
     try {
       const parser = new Sparql.Parser({
         baseIRI: this.baseIRI,
         prefixes: await this._combinePrefixes(),
       })
 
-      const query = parser.parse(this.value)
+      const query = parser.parse(value)
       this[Parsed] = query
 
       this.dispatchEvent(

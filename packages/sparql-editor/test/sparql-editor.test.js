@@ -1,11 +1,12 @@
-import { expect, fixture, html, oneEvent } from '@open-wc/testing'
+import { sparqlLanguage } from '@kurrawongai/codemirror-lang-sparql12'
+import { expect, fixture, fixtureSync, html, oneEvent } from '@open-wc/testing'
 import '../sparql-editor.js'
 
 describe('SparqlEditor', () => {
   it('parses query with base from element property', async () => {
     // given
     const value = 'CONSTRUCT { ?s ?p ?o } WHERE { ?s ?p ?o }'
-    const el = await fixture(
+    const el = fixtureSync(
       html`<sparql-editor
         base-iri="http://foo.bar/"
         .value="${value}"
@@ -23,7 +24,7 @@ describe('SparqlEditor', () => {
   it('parses query with prefixes provided as element attribute', async () => {
     // given
     const value = 'SELECT * WHERE { ?s a schema:Person ; foaf:name ?name }'
-    const el = await fixture(
+    const el = fixtureSync(
       html`<sparql-editor
         prefixes="schema,foaf"
         .value="${value}"
@@ -43,7 +44,7 @@ describe('SparqlEditor', () => {
     const prefixes = {
       schema: 'http://schema.org/',
     }
-    const el = await fixture(
+    const el = fixtureSync(
       html`<sparql-editor
         prefixes="foaf"
         .customPrefixes="${prefixes}"
@@ -82,7 +83,63 @@ describe('SparqlEditor', () => {
     el.value = 'SELECT * WHERE { ?s ?p ?o }'
 
     // then
-    expect(el.codeMirror.editor.getValue()).to.eq('SELECT * WHERE { ?s ?p ?o }')
+    const { state, contentDOM } = el.codeMirror.editor
+    expect(sparqlLanguage.isActiveAt(state, 0)).to.be.true
+    expect(state.doc.toString()).to.eq('SELECT * WHERE { ?s ?p ?o }')
+    expect(
+      contentDOM.querySelector('.cm-line span[class]').textContent
+    ).to.equal('SELECT')
+  })
+
+  it('keeps the document and auto-parses edits after reconnecting', async () => {
+    const el = await fixture(
+      html`<sparql-editor auto-parse .parseDelay="${50}"></sparql-editor>`
+    )
+    await el.ready
+    const parsed = oneEvent(el, 'parsed')
+    const value = 'SELECT * WHERE { ?s ?p ?o }'
+    el.value = value
+    await parsed
+    const parent = el.parentElement
+    const wrapper = el.codeMirror
+    expect(wrapper.localName).to.equal('rdfjs-codemirror')
+    const view = wrapper.editor
+
+    el.remove()
+    expect(wrapper.editor).to.be.null
+    expect(wrapper.querySelector('.cm-editor')).to.be.null
+    expect(el.value).to.equal(value)
+    parent.append(el)
+    await el.ready
+
+    expect(el.codeMirror).to.equal(wrapper)
+    expect(wrapper.editor).not.to.equal(view)
+    expect(wrapper.editor.state.doc.toString()).to.equal(value)
+    expect(wrapper.querySelectorAll('.cm-editor')).to.have.length(1)
+
+    const nextParse = oneEvent(el, 'parsed')
+    wrapper.editor.dispatch({
+      changes: { from: 0, to: value.length, insert: 'ASK WHERE { ?s ?p ?o }' },
+    })
+    expect((await nextParse).detail.query.queryType).to.equal('ASK')
+  })
+
+  it('parses a value set during the previous parsed event', async () => {
+    const el = await fixture(html`<sparql-editor></sparql-editor>`)
+    await el.ready
+    el.addEventListener(
+      'parsed',
+      () => {
+        el.value = 'ASK WHERE { ?s ?p ?o }'
+      },
+      { once: true }
+    )
+
+    const first = oneEvent(el, 'parsed')
+    el.value = 'SELECT * WHERE { ?s ?p ?o }'
+    expect((await first).detail.query.queryType).to.equal('SELECT')
+    const second = await oneEvent(el, 'parsed')
+    expect(second.detail.query.queryType).to.equal('ASK')
   })
 
   it('automatically parses the latest edit without waiting for blur', async () => {
@@ -96,20 +153,20 @@ describe('SparqlEditor', () => {
 
     // when
     const parsed = oneEvent(el, 'parsed')
-    editor.replaceSelection('SELECT')
-    editor.replaceSelection(' * WHERE { ?s ?p ?o }')
+    editor.dispatch(editor.state.replaceSelection('SELECT'))
+    editor.dispatch(editor.state.replaceSelection(' * WHERE { ?s ?p ?o }'))
     expect(el.isParsing).to.be.false
     const { detail } = await parsed
 
     // then
     expect(detail.query.queryType).to.equal('SELECT')
-    expect(editor.hasFocus()).to.be.true
+    expect(editor.hasFocus).to.be.true
   })
 
   it('dispatches event when parsing fails', async () => {
     // given
     const value = 'SELECT { ?s ?p ?o } WHERE { ?s ?p ?o }'
-    const el = await fixture(
+    const el = fixtureSync(
       html`<sparql-editor .value="${value}"></sparql-editor>`
     )
 
@@ -123,7 +180,7 @@ describe('SparqlEditor', () => {
   it('highlights text when parsing fails', async () => {
     // given
     const value = 'SELECT { ?s ?p ?o } WHERE { ?s ?p ?o }'
-    const el = await fixture(
+    const el = fixtureSync(
       html`<sparql-editor .value="${value}"></sparql-editor>`
     )
 
@@ -137,7 +194,7 @@ describe('SparqlEditor', () => {
   it('removes highlight text when parsing succeeds', async () => {
     // given
     const value = 'SELECT { ?s ?p ?o } WHERE { ?s ?p ?o }'
-    const el = await fixture(
+    const el = fixtureSync(
       html`<sparql-editor .value="${value}"></sparql-editor>`
     )
     await oneEvent(el, 'parsing-failed')
