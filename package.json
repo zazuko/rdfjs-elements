@@ -13,7 +13,7 @@
   "scripts": {
     "analyze": "npm run analyze --workspaces --if-present",
     "build": "npm run build --workspaces --if-present",
-    "test": "run-s test:*",
+    "test": "npm run test:components && npm run test:formats",
     "test:components": "wtr",
     "test:formats": "c8 -o coverage/formats mocha packages/formats",
     "lint:eslint": "eslint --quiet --ext .js,.html .",
@@ -40,7 +40,6 @@
     "husky": "^9.1.7",
     "lint-staged": "^13.0.3",
     "lit-analyzer": "^2.0.3",
-    "npm-run-all": "^4.1.5",
     "prettier": "^2.0.4",
     "rdfjs-eds-plugin": "^0.1.1",
     "vite": "^8",

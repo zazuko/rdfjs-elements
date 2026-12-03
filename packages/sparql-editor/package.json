@@ -8,7 +8,7 @@
   "main": "sparql-editor.js",
   "module": "sparql-editor.js",
   "scripts": {
-    "analyze": "run-p analyze:*",
+    "analyze": "npm run analyze:wc && npm run analyze:readme && npm run analyze:lit",
     "analyze:wc": "cem analyze --litelement",
     "analyze:readme": "wca --outFile ./README.md",
     "analyze:lit": "lit-analyzer --strict --quiet --rules.no-invalid-css off",

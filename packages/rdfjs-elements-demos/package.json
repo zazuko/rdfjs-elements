@@ -9,7 +9,7 @@
   "scripts": {
     "build": "vite build",
     "start": "vite",
-    "analyze": "run-p analyze:*",
+    "analyze": "npm run analyze:lit",
     "analyze:lit": "lit-analyzer --strict --quiet --rules.no-invalid-css off"
   },
   "dependencies": {
