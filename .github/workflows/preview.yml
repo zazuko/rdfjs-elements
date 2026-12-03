@@ -15,14 +15,15 @@ jobs:
 
       - uses: nelonoel/branch-name@v1.0.1
 
-      - run: npm i -g netlify-cli@17.36.1
+      - run: npm i -g netlify-cli@27.22.0
 
       - name: Publish preview
         uses: jsmrcaga/action-netlify-deploy@v2.3.0
         with:
           NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
           NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
-          build_command: 'npx wsrun -mpc build'
+          build_command: 'npm run build'
+          command_extra_flags: --no-build
           build_directory: dist
           monorepo_package: rdfjs-elements-demos
           deploy_alias: ${{ env.BRANCH_NAME }}

@@ -176,18 +176,6 @@
             },
             {
               "kind": "field",
-              "name": "isParsing",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false",
-              "inheritedFrom": {
-                "name": "RdfEditor",
-                "module": "src/RdfEditor.js"
-              }
-            },
-            {
-              "kind": "field",
               "name": "noReserialize",
               "privacy": "public",
               "type": {
@@ -299,7 +287,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "A text editor custom element which parses and serializes RDF/JS Quads using a selected RDF format.\n\n## Usage\n\nThe element requires a single property/attribute `format` which should be an RDF serialization media type supported by\n`@rdfjs/formats-common` package.\n\nThe element is easiest to bootstrap by setting the `value` property **before** first render. This property is\nonly used to provide the initial contents of the editor as it is parsed on first render, when the element has been added\nto the page.\n\n```js\nimport '@rdfjs-elements/rdf-editor'\nimport { html } from 'lit'\n\nconst jsonld = {\n  '@context': {\n    '@base': 'http://example.com/',\n    '@vocab': 'http://schema.org/'\n  },\n  '@id': 'john-doe',\n  '@type': 'Person',\n  '@name': 'John Doe'\n}\n\nconst initialValue = JSON.stringify(jsonld, null, 2)\n\nconst template = html`<rdf-editor format=\"application/ld+json\" .value=\"${initialValue}\"></rdf-editor>`\n```\n\nBy default most common formats are supported\n\n- JSON-LD\n- N-Triples\n- N-Quads\n- RDF/XML\n- Turtle/N3\n- TriG *(no highlighting)*\n\nSyntax highlighting is relying on support from CodeMirror.",
+          "description": "A text editor custom element which parses and serializes RDF/JS Quads using a selected RDF format.\n\n## Usage\n\nThe element requires a single property/attribute `format` which should be an RDF serialization media type supported by\n`@rdfjs/formats-common` package.\n\nThe element is easiest to bootstrap by setting the `value` property **before** first render. This property is\nonly used to provide the initial contents of the editor as it is parsed on first render, when the element has been added\nto the page.\n\n```js\nimport '@rdfjs-elements/rdf-editor'\nimport { html } from 'lit'\n\nconst jsonld = {\n  '@context': {\n    '@base': 'http://example.com/',\n    '@vocab': 'http://schema.org/'\n  },\n  '@id': 'john-doe',\n  '@type': 'Person',\n  '@name': 'John Doe'\n}\n\nconst initialValue = JSON.stringify(jsonld, null, 2)\n\nconst template = html`<rdf-editor format=\"application/ld+json\" .value=\"${initialValue}\"></rdf-editor>`\n```\n\nBy default most common formats are supported\n\n- JSON-LD\n- N-Triples\n- N-Quads\n- RDF/XML\n- Turtle/N3\n- TriG\n\nCodeMirror 6 provides syntax highlighting. The Kurrawong modes use RDF 1.2 draft\ngrammars for Turtle, TriG, N-Triples, and N-Quads. JSON-LD uses the JSON grammar\nwith distinct highlighting for JSON-LD keywords. N3 uses the Turtle tokenizer\nand RDF/XML uses the XML grammar. The registered RDF/JS parser determines\nwhich documents the component accepts.",
           "name": "RdfEditor",
           "members": [
             {
@@ -342,14 +330,6 @@
                   "name": "parsedPrefixes"
                 }
               ]
-            },
-            {
-              "kind": "field",
-              "name": "isParsing",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false"
             },
             {
               "kind": "field",
@@ -462,6 +442,30 @@
     },
     {
       "kind": "javascript-module",
+      "path": "src/jsonld.js",
+      "declarations": [
+        {
+          "kind": "variable",
+          "name": "jsonldHighlighting",
+          "type": {
+            "text": "array"
+          },
+          "default": "[ EditorView.baseTheme({ '.cm-jsonld-keyword': { fontWeight: 'bold' }, }), ViewPlugin.fromClass( class { constructor(view) { this.decorations = keywordDecorations(view) } update(update) { if ( update.docChanged || update.viewportChanged || syntaxTree(update.startState) !== syntaxTree(update.state) ) { this.decorations = keywordDecorations(update.view) } } }, { decorations: plugin => plugin.decorations } ), ]"
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "jsonldHighlighting",
+          "declaration": {
+            "name": "jsonldHighlighting",
+            "module": "src/jsonld.js"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
       "path": "src/stream.js",
       "declarations": [
         {
@@ -488,30 +492,6 @@
           }
         }
       ]
-    },
-    {
-      "kind": "javascript-module",
-      "path": "src/mode/javascript.js",
-      "declarations": [],
-      "exports": []
-    },
-    {
-      "kind": "javascript-module",
-      "path": "src/mode/ntriples.js",
-      "declarations": [],
-      "exports": []
-    },
-    {
-      "kind": "javascript-module",
-      "path": "src/mode/turtle.js",
-      "declarations": [],
-      "exports": []
-    },
-    {
-      "kind": "javascript-module",
-      "path": "src/mode/xml.js",
-      "declarations": [],
-      "exports": []
     }
   ]
 }

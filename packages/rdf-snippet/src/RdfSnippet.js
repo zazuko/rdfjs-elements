@@ -270,7 +270,7 @@ export class RdfSnippet extends LitElement {
     this[PreviousOutputFormat] = this.selectedFormat
     await this.requestUpdate()
     await this._editor.ready
-    this._editor.codeMirror.editor.refresh()
+    this._editor.codeMirror?.editor?.requestMeasure()
   }
 
   _showOutput(format) {

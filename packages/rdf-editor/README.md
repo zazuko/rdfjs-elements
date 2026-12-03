@@ -8,7 +8,7 @@
 |------------------|------------------|-----------|--------------------------|---------------|--------------------------------------------------|
 | `$rdf`           |                  |           |                          | "environment" |                                                  |
 | `autoParse`      | `auto-parse`     |           | `boolean`                |               | if set to true, parses the contents automatically when typing. Otherwise, parses on `blur` event |
-| `codeMirror`     |                  | readonly  | `Element \| null`        |               | The underlying `<wc-codemirror>` element         |
+| `codeMirror`     |                  | readonly  | `Element \| null`        |               | The underlying `<rdfjs-codemirror>` wrapper. Its `editor` property exposes a<br />CodeMirror 6 `EditorView` after `ready` resolves. |
 | `customPrefixes` | `customPrefixes` |           | `Record<string, string>` | {}            | a map of custom prefixes or overrides            |
 | `format`         | `format`         |           | `string`                 |               | Media type of the RDF serialization to use.<br /><br />Custom parsers and serializers must be added to `@rdfjs/formats-common` |
 | `isParsing`      | `is-parsing`     |           | `boolean`                | false         | set to true while the elements parses data when the code has changed |
@@ -17,14 +17,18 @@
 | `prefixes`       | `prefixes`       |           | `string`                 |               | a comma-separated list of prefixes to use for serializing. Any prefix included in the [`@zazuko/vocabularies` package](https://github.com/zazuko/rdf-vocabularies/tree/master/ontologies) can be used |
 | `quads`          | `quads`          |           | `Quad[]`                 |               | get or sets the RDF/JS quads                     |
 | `readonly`       | `readonly`       |           | `boolean`                |               |                                                  |
-| `ready`          | `ready`          |           | `Promise<void>`          |               | a one-time promise which resolves when CodeMirror has been initialized |
+| `ready`          | `ready`          |           | `Promise<void>`          |               | resolves when CodeMirror is ready for the current connection |
 | `value`          | `value`          |           | `string`                 |               | The string representation of the RDF graph.      |
 
 ## Methods
 
-| Method  | Type                |
-|---------|---------------------|
-| `parse` | `(): Promise<void>` |
+| Method                | Type                 |
+|-----------------------|----------------------|
+| `#configureAutoParse` | `(): void`           |
+| `#highlightError`     | `(range: any): void` |
+| `#parseIfDirty`       | `(): void`           |
+| `#scheduleParse`      | `(): void`           |
+| `parse`               | `(): Promise<void>`  |
 
 ## Events
 
@@ -37,19 +41,11 @@
 
 ## CSS Shadow Parts
 
-| Part                          | Description                                      |
-|-------------------------------|--------------------------------------------------|
-| `CodeMirror`                  | The main CodeMirror wrapper element. This and other parts are directly generated from CSS classes set by CodeMirror and should be fairly self-explanatory but not equally useful 😉 |
-| `CodeMirror-code`             |                                                  |
-| `CodeMirror-cursors`          |                                                  |
-| `CodeMirror-gutter-filler`    |                                                  |
-| `CodeMirror-gutters`          |                                                  |
-| `CodeMirror-hscrollbar`       |                                                  |
-| `CodeMirror-linenumbers`      |                                                  |
-| `CodeMirror-lines`            |                                                  |
-| `CodeMirror-measure`          |                                                  |
-| `CodeMirror-scroll`           |                                                  |
-| `CodeMirror-scrollbar-filler` |                                                  |
-| `CodeMirror-sizer`            |                                                  |
-| `CodeMirror-vscrollbar`       |                                                  |
-| `error`                       | Line or part of line highlighted as result of parsing error. By default style is red wavy underline |
+| Part                     | Description                                      |
+|--------------------------|--------------------------------------------------|
+| `CodeMirror`             | The main CodeMirror wrapper                      |
+| `CodeMirror-code`        | The document content                             |
+| `CodeMirror-gutters`     | The gutter container                             |
+| `CodeMirror-linenumbers` | The line number gutter                           |
+| `CodeMirror-scroll`      | The scroll container                             |
+| `error`                  | Line or part of line highlighted as result of parsing error. By default style is red wavy underline |

@@ -1,12 +1,22 @@
+import { json } from '@codemirror/lang-json'
+import { xml } from '@codemirror/lang-xml'
+import { StreamLanguage } from '@codemirror/language'
+import { turtle } from '@codemirror/legacy-modes/mode/turtle'
+import {
+  nquadsLanguage,
+  ntriplesLanguage,
+  trigLanguage,
+  turtleLanguage,
+} from '@kurrawongai/codemirror-lang-turtle12'
 import { mediaTypes } from '@rdfjs-elements/formats-pretty'
 import * as builders from '@tpluscode/rdf-ns-builders'
 import Editor from '@rdfjs-elements/editor-base'
-import './mode/javascript.js'
-import './mode/turtle.js'
-import './mode/ntriples.js'
-import './mode/xml.js'
+import { jsonldHighlighting } from './jsonld.js'
 
 const Quads = Symbol('parsed quads')
+const jsonLanguage = json()
+const xmlLanguage = xml()
+const notation3Language = StreamLanguage.define(turtle)
 
 /**
  * A text editor custom element which parses and serializes RDF/JS Quads using a selected RDF format.
@@ -46,9 +56,13 @@ const Quads = Symbol('parsed quads')
  * - N-Quads
  * - RDF/XML
  * - Turtle/N3
- * - TriG *(no highlighting)*
+ * - TriG
  *
- * Syntax highlighting is relying on support from CodeMirror.
+ * CodeMirror 6 provides syntax highlighting. The Kurrawong modes use RDF 1.2 draft
+ * grammars for Turtle, TriG, N-Triples, and N-Quads. JSON-LD uses the JSON grammar
+ * with distinct highlighting for JSON-LD keywords. N3 uses the Turtle tokenizer
+ * and RDF/XML uses the XML grammar. The registered RDF/JS parser determines
+ * which documents the component accepts.
  *
  * @prop {string} value - The string representation of the RDF graph.
  *
@@ -66,6 +80,25 @@ const Quads = Symbol('parsed quads')
  *
  */
 export class RdfEditor extends Editor {
+  /**
+   * @ignore
+   */
+  static languages = new Map([
+    [mediaTypes.jsonLd, [jsonLanguage, jsonldHighlighting]],
+    [mediaTypes.rdfXml, xmlLanguage],
+    [mediaTypes.ntriples, ntriplesLanguage],
+    [mediaTypes.nquads, nquadsLanguage],
+    [mediaTypes.turtle, turtleLanguage],
+    [mediaTypes.notation3, notation3Language],
+    [mediaTypes.trig, trigLanguage],
+    ['text/n-triples', ntriplesLanguage],
+    ['application/json', jsonLanguage],
+    ['application/x-json', jsonLanguage],
+    ['application/xml', xmlLanguage],
+    ['text/xml', xmlLanguage],
+    ['text/html', xmlLanguage],
+  ])
+
   static get properties() {
     return {
       format: { type: String, reflect: true },
@@ -76,13 +109,7 @@ export class RdfEditor extends Editor {
 
   constructor() {
     super()
-    this.isParsing = false
     this.noReserialize = false
-  }
-
-  disconnectedCallback() {
-    super.disconnectedCallback()
-    this.ready = null
   }
 
   /**
@@ -132,16 +159,14 @@ export class RdfEditor extends Editor {
   }
 
   async _parse() {
+    const { value, format } = this
     const { toStream } = await import('./stream.js')
 
-    const inputStream = toStream(this.value)
+    const inputStream = toStream(value)
     const quads = []
     const prefixes = {}
 
-    const quadStream = this.$rdf.formats.parsers.import(
-      this.format,
-      inputStream
-    )
+    const quadStream = this.$rdf.formats.parsers.import(format, inputStream)
     if (!quadStream) {
       this.dispatchEvent(
         new CustomEvent('parsing-failed', {

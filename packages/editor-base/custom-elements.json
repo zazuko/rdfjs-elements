@@ -1,0 +1,35 @@
+{
+  "version": "experimental",
+  "tags": [
+    {
+      "name": "rdfjs-codemirror",
+      "path": "./wc-codemirror.js",
+      "properties": [
+        {
+          "name": "observedAttributes",
+          "type": "string[]",
+          "default": "[\"readonly\"]"
+        },
+        {
+          "name": "extensions",
+          "type": "array",
+          "default": "[]"
+        },
+        {
+          "name": "editor",
+          "type": "null"
+        },
+        {
+          "name": "readonly",
+          "type": "boolean"
+        },
+        {
+          "name": "value"
+        },
+        {
+          "name": "language"
+        }
+      ]
+    }
+  ]
+}

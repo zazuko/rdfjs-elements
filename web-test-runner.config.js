@@ -32,12 +32,7 @@ const config = {
   ],
   coverage: true,
   coverageConfig: {
-    exclude: [
-      'node_modules/**',
-      'packages/rdf-editor/src/mode/*.js',
-      'packages/sparql-editor/src/mode/*.js',
-      'packages/testing-helpers/**',
-    ],
+    exclude: ['node_modules/**', 'packages/testing-helpers/**'],
   },
 }
 
