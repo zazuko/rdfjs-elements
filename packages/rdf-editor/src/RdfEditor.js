@@ -117,6 +117,9 @@ export class RdfEditor extends Editor {
   constructor() {
     super()
     this.noReserialize = false
+    /**
+     * @ignore
+     */
     this[$rdf] = new EnvironmentController(
       this,
       parent => {

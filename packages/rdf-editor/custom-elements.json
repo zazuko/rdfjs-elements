@@ -141,10 +141,6 @@
             },
             {
               "kind": "field",
-              "default": "new EnvironmentController( this, parent => { this.$rdf = this._createEnv(parent) }, this._createEnv() )"
-            },
-            {
-              "kind": "field",
               "name": "$rdf"
             },
             {
