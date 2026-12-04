@@ -491,10 +491,10 @@ describe('RdfjsEditor', () => {
       })
 
       const el = fixtureSync(
-        html`<rdf-editor
+        html`<test-rdf-editor
           format="${format}"
           .value="${'original text'}"
-        ></rdf-editor>`
+        ></test-rdf-editor>`
       )
       const emitted = []
       el.addEventListener('quads-changed', event =>
