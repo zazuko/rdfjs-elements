@@ -1,7 +1,7 @@
 {
   "name": "@rdfjs-elements/sparql-editor",
   "description": "CodeMirror configured for editing SPARQL",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "type": "module",
   "author": "Zazuko GmbH",
   "license": "MIT",
@@ -17,12 +17,12 @@
   },
   "dependencies": {
     "@kurrawongai/codemirror-lang-sparql12": "^0.9.0",
-    "@rdfjs-elements/editor-base": "^0.6.0",
+    "@rdfjs-elements/editor-base": "^0.7.0",
     "sparqljs": "^3.7.3"
   },
   "devDependencies": {
     "@open-wc/testing": "^4.0.0",
-    "@rdfjs-elements/testing": "^0.1.0",
+    "@rdfjs-elements/testing": "^0.1.1",
     "api-viewer-element": "^1.0.0-pre.10"
   },
   "repository": {
