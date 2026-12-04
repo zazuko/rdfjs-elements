@@ -71,28 +71,23 @@ export class SparqlEditor extends Editor {
   }
 
   async _parse() {
-    const { value } = this
-    try {
-      const parser = new Sparql.Parser({
-        baseIRI: this.baseIRI,
-        prefixes: await this._combinePrefixes(),
-      })
+    const { value, baseIRI } = this
+    const parser = new Sparql.Parser({
+      baseIRI,
+      prefixes: await this._combinePrefixes(),
+    })
 
-      const query = parser.parse(value)
-      this[Parsed] = query
+    const query = parser.parse(value)
+    return { value: generator.stringify(query), query }
+  }
 
-      this.dispatchEvent(
-        new CustomEvent('parsed', {
-          detail: {
-            value: generator.stringify(query),
-            query,
-          },
-        })
-      )
-    } catch (error) {
-      this[Parsed] = undefined
-      throw error
-    }
+  _publishParseResult(result, dispatch) {
+    this[Parsed] = result.query
+    dispatch(new CustomEvent('parsed', { detail: result }))
+  }
+
+  _clearParseResult() {
+    this[Parsed] = undefined
   }
 
   // eslint-disable-next-line class-methods-use-this

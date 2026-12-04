@@ -22,6 +22,9 @@
     "lit": "^3",
     "throttle-debounce": "^3.0.1"
   },
+  "devDependencies": {
+    "@open-wc/testing": "^4.0.0"
+  },
   "repository": {
     "type": "git",
     "url": "https://github.com/zazuko/rdfjs-elements.git",

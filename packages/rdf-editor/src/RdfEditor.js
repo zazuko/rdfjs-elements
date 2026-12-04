@@ -24,6 +24,27 @@ const notation3Language = StreamLanguage.define(turtle)
 
 const $rdf = Symbol('env')
 
+function parsedPrefixesEvent(parsedPrefixes) {
+  const prefixes = {}
+  const customPrefixes = { ...parsedPrefixes }
+
+  for (const [prefix, ns] of Object.entries(parsedPrefixes)) {
+    if (prefix in builders) {
+      prefixes[prefix] = ns
+      delete customPrefixes[prefix]
+    }
+  }
+
+  return new CustomEvent('prefixes-parsed', {
+    detail: {
+      prefixes: {
+        ...prefixes,
+        ...customPrefixes,
+      },
+    },
+  })
+}
+
 /**
  * A text editor custom element which parses and serializes RDF/JS Quads using a selected RDF format.
  *
@@ -81,7 +102,7 @@ const $rdf = Symbol('env')
  * @prop {Quad[]} quads - get or sets the RDF/JS quads
  *
  * @fires {CustomEvent<{ quads: Quad[]; }>} quads-changed - when the editor contents have changed and have been successfully parsed
- * @fires {CustomEvent<{ notFound?: boolean; error?: Error; }>} parsing-failed - when the editor contents have changed and but failed to parse. Check `detail.noParser` (boolean) or `detail.error` properties for the reason
+ * @fires {CustomEvent<{ notFound?: boolean; error?: Error; }>} parsing-failed - when the editor contents fail to parse. `detail.notFound` is `true` when no parser is available for the format. Otherwise, `detail.error` contains the parser error.
  * @fires {CustomEvent<{ prefixes: Record<string, string>; }>} prefixes-parsed - prefixes returned by parser
  *
  */
@@ -187,14 +208,7 @@ export class RdfEditor extends Editor {
 
     const quadStream = this.$rdf.formats.parsers.import(format, inputStream)
     if (!quadStream) {
-      this.dispatchEvent(
-        new CustomEvent('parsing-failed', {
-          detail: {
-            notFound: true,
-          },
-        })
-      )
-      return
+      return undefined
     }
 
     quadStream.on('prefix', (prefix, ns) => {
@@ -204,15 +218,27 @@ export class RdfEditor extends Editor {
       quads.push(quad)
     }
 
+    return { quads, prefixes }
+  }
+
+  _publishParseResult(result, dispatch) {
+    if (!result) {
+      dispatch(
+        new CustomEvent('parsing-failed', { detail: { notFound: true } })
+      )
+      return
+    }
+
+    const { quads, prefixes } = result
     this[Quads] = quads
-    this.dispatchEvent(
+    dispatch(
       new CustomEvent('quads-changed', {
         detail: {
           value: quads,
         },
       })
     )
-    this.__notifyParsedPrefixes(prefixes)
+    dispatch(parsedPrefixesEvent(prefixes))
   }
 
   async __serialize() {

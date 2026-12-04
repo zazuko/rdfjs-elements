@@ -157,6 +157,50 @@ describe('SparqlEditor', () => {
     expect(second.detail.query.queryType).to.equal('ASK')
   })
 
+  it('only stores and emits the current query when prefix resolution is pending', async () => {
+    const initialText = 'CONSTRUCT { ?s ?p ?o } WHERE { ?s ?p ?o }'
+    const el = fixtureSync(
+      html`<sparql-editor .value="${initialText}"></sparql-editor>`
+    )
+    await oneEvent(el, 'parsed')
+    const initialQuery = el.query
+
+    const obsoleteStarted = Promise.withResolvers()
+    const obsoletePrefixes = Promise.withResolvers()
+    const latestStarted = Promise.withResolvers()
+    const latestPrefixes = Promise.withResolvers()
+    el._combinePrefixes = () => {
+      el._combinePrefixes = () => {
+        latestStarted.resolve()
+        return latestPrefixes.promise
+      }
+      obsoleteStarted.resolve()
+      return obsoletePrefixes.promise
+    }
+
+    const emitted = []
+    const latest = new Promise(resolve => {
+      el.addEventListener('parsed', ({ detail: { query } }) => {
+        emitted.push(query)
+        if (query.queryType === 'ASK') resolve(query)
+      })
+    })
+
+    el.value = 'SELECT * WHERE { ?s ?p ?o }'
+    await obsoleteStarted.promise
+    el.value = 'ASK WHERE { ?s ?p ?o }'
+    obsoletePrefixes.resolve({})
+
+    await latestStarted.promise
+    const queryWhileLatestPending = el.query
+    latestPrefixes.resolve({})
+    const latestQuery = await latest
+
+    expect(queryWhileLatestPending).to.equal(initialQuery)
+    expect(emitted).to.deep.equal([latestQuery])
+    expect(el.query).to.equal(latestQuery)
+  })
+
   it('automatically parses the latest edit without waiting for blur', async () => {
     // given
     const el = await fixture(
@@ -189,7 +233,7 @@ describe('SparqlEditor', () => {
     const { detail } = await oneEvent(el, 'parsing-failed')
 
     // then
-    expect(detail.error).to.be.ok
+    expect(detail.error).to.be.instanceOf(Error)
   })
 
   it('highlights text when parsing fails', async () => {
