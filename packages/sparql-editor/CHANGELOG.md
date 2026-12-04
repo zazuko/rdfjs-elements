@@ -1,5 +1,14 @@
 # @rdfjs-elements/sparql-editor
 
+## 0.3.1
+
+### Patch Changes
+
+- 38902c6: Keep the last parsed query when the text changes during prefix resolution, and emit `parsed` only for the current query.
+- Updated dependencies [38902c6]
+- Updated dependencies [2559866]
+  - @rdfjs-elements/editor-base@0.7.0
+
 ## 0.3.0
 
 ### Minor Changes

@@ -1,5 +1,16 @@
 # @rdfjs-elements/rdf-editor
 
+## 0.6.1
+
+### Patch Changes
+
+- 38902c6: Prevent parses of obsolete RDF text from replacing the current quads or emitting `quads-changed`.
+- 2559866: `<rdf-editor>` now consumes the RDF/JS environment from `lit-rdf` context and uses its built-in parsers and serializers by default.
+- 2559866: Add the `reuse-formats` boolean attribute or set `reuseFormats` property to let `<rdf-editor>` use parsers and serializers registered on its parent RDF environment.
+- Updated dependencies [38902c6]
+- Updated dependencies [2559866]
+  - @rdfjs-elements/editor-base@0.7.0
+
 ## 0.6.0
 
 ### Minor Changes

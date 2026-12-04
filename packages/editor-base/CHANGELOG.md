@@ -1,5 +1,15 @@
 # @rdfjs-elements/editor-base
 
+## 0.7.0
+
+### Minor Changes
+
+- 2559866: Remove the `@rdfjs-elements/editor-base/EnvironmentMixin` import.
+
+### Patch Changes
+
+- 38902c6: Check the document, format, and connection before publishing parse results or errors.
+
 ## 0.6.0
 
 ### Minor Changes
