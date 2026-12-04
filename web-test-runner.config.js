@@ -2,7 +2,7 @@ import { esbuildPlugin } from '@web/dev-server-esbuild'
 import rdfjs from 'rdfjs-eds-plugin'
 import { fromRollup } from '@web/dev-server-rollup'
 import commonjs from '@rollup/plugin-commonjs'
-import fakeStreamModules from '@rdfjs-elements/testing'
+import rdfTesting from '@rdfjs-elements/testing'
 import alias from '@rollup/plugin-alias'
 
 const config = {
@@ -17,7 +17,7 @@ const config = {
   plugins: [
     esbuildPlugin({ target: 'auto' }),
     rdfjs,
-    fakeStreamModules(),
+    rdfTesting(),
     fromRollup(alias)({
       entries: [{ find: 'crypto', replacement: 'crypto-js' }],
     }),

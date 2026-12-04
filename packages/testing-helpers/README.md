@@ -31,6 +31,21 @@ module.exports = config => {
 }
 ```
 
+## Setup with Web Test Runner
+
+Add the plugin before any general CommonJS transform in your Web Test Runner
+configuration. It provides the stream stubs and serves `rdf-literal` as a
+browser ES module with the `fromRdf` named export and a default export.
+
+```js
+import rdfTesting from '@rdfjs-elements/testing'
+
+export default {
+  nodeResolve: true,
+  plugins: [rdfTesting()],
+}
+```
+
 ## Mocking `formats-common`
 
 In your test, import the mocked `parsers` or `serializers` and preset them with a single-use result. It will be discarded the first time it the mocked format is imported.

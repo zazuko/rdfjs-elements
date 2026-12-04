@@ -13,7 +13,9 @@
   "dependencies": {
     "@rdfjs/data-model": "^2",
     "@rdfjs/environment": "^1",
-    "@rdfjs/formats": "^4"
+    "@rdfjs/formats": "^4",
+    "esbuild": "^0.28.2",
+    "rdf-literal": "^2.0.0"
   },
   "publishConfig": {
     "access": "public"

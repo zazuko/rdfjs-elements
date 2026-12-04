@@ -8,16 +8,117 @@ import {
   oneEvent,
 } from '@open-wc/testing'
 import { rdf, schema } from '@tpluscode/rdf-ns-builders'
-import EnvironmentMixin from '@rdfjs-elements/editor-base/EnvironmentMixin.js'
+import { mediaTypes } from '@rdfjs-elements/formats-pretty'
 import TestEnvironment from '@rdfjs-elements/testing/TestEnvironment.js'
+import DataFactory from '@rdfjs/data-model/Factory.js'
+import Environment from '@zazuko/env-core'
+import 'lit-rdf/components/rdf-environment.js'
 import { RdfEditor } from '../src/RdfEditor.js'
+import '../rdf-editor.js'
 
 const RDF = TestEnvironment()
-customElements.define('rdf-editor', EnvironmentMixin(RdfEditor, RDF))
+customElements.define(
+  'test-rdf-editor',
+  class extends RdfEditor {
+    _createEnv(parent) {
+      return RDF
+    }
+  }
+)
 
 const { parsers, serializers } = RDF.formats
 
 const quads = [RDF.quad(RDF.blankNode(), RDF.namedNode('p'), RDF.blankNode())]
+
+describe('RdfEditor environment', () => {
+  it('creates a built-in format registry for each standalone editor', async () => {
+    const first = await fixture(html`<rdf-editor></rdf-editor>`)
+    const second = await fixture(html`<rdf-editor></rdf-editor>`)
+
+    expect(first.$rdf.formats).to.not.equal(second.$rdf.formats)
+    expect([...first.$rdf.formats.parsers].map(([type]) => type)).to.include(
+      mediaTypes.turtle
+    )
+    expect(
+      [...first.$rdf.formats.serializers].map(([type]) => type)
+    ).to.include(mediaTypes.turtle)
+  })
+
+  it('inherits the contextual environment and replaces its format registry', async () => {
+    const parent = TestEnvironment()
+    const format = 'application/x-rdf-test-context-only'
+    parent.dataset = () => quads
+    parent.formats.parsers.set(format, quads)
+    parent.formats.serializers.set(format, 'contextual RDF')
+
+    const parentNode = await fixture(
+      html`<rdf-environment .rdf="${parent}"></rdf-environment>`
+    )
+    const editor = await fixture(html`<rdf-editor></rdf-editor>`, {
+      parentNode,
+    })
+
+    expect(editor.$rdf.dataset).to.equal(parent.dataset)
+    for (const kind of ['parsers', 'serializers']) {
+      const editorTypes = [...editor.$rdf.formats[kind]].map(([type]) => type)
+      const parentTypes = [...parent.formats[kind]].map(([type]) => type)
+      expect(editorTypes).to.include(mediaTypes.turtle)
+      expect(editorTypes).to.not.include(format)
+      expect(parentTypes).to.deep.equal([format])
+    }
+  })
+
+  it('preserves parent DataFactory', async () => {
+    const parent = TestEnvironment()
+    const literal = RDF.literal('hello', 'en')
+    parent.literal = () => literal
+    const parentNode = await fixture(
+      html`<rdf-environment .rdf="${parent}"></rdf-environment>`
+    )
+    const editor = await fixture(html`<rdf-editor></rdf-editor>`, {
+      parentNode,
+    })
+
+    expect(editor.$rdf.literal('hello')).to.equal(literal)
+  })
+
+  it('uses parent serializers when the attribute is set', async () => {
+    const parent = TestEnvironment()
+    const format = 'application/x-rdf-test-context-only'
+    const output = 'serialized by the parent environment'
+    parent.formats.serializers.set(format, output)
+    const parentNode = await fixture(
+      html`<rdf-environment .rdf="${parent}"></rdf-environment>`
+    )
+    const editor = await fixture(
+      html`<rdf-editor format="${format}" reuse-formats></rdf-editor>`,
+      { parentNode }
+    )
+
+    expect(editor.reuseFormats).to.be.true
+    const serialized = oneEvent(editor, 'serialized')
+    editor.quads = quads
+    await serialized
+
+    expect(editor.value).to.equal(output)
+  })
+
+  it('uses built-in formats when the parent has no format registry', async () => {
+    const parent = new Environment([DataFactory])
+    const parentNode = await fixture(
+      html`<rdf-environment .rdf="${parent}"></rdf-environment>`
+    )
+    const editor = await fixture(
+      html`<rdf-editor reuse-formats></rdf-editor>`,
+      { parentNode }
+    )
+
+    const { parsers, serializers } = editor.$rdf.formats
+    expect([...parsers].map(([type]) => type)).to.include(mediaTypes.turtle)
+    expect([...serializers].map(([type]) => type)).to.include(mediaTypes.turtle)
+  })
+})
+
 describe('RdfjsEditor', () => {
   before(() => {
     serializers.set('application/ld+json', '{}')
@@ -32,7 +133,9 @@ describe('RdfjsEditor', () => {
     // given
     const format = 'application/x-rdf-test-blur'
     parsers.set(format, [])
-    const el = fixtureSync(html`<rdf-editor format="${format}"></rdf-editor>`)
+    const el = fixtureSync(
+      html`<test-rdf-editor format="${format}"></test-rdf-editor>`
+    )
     await oneEvent(el, 'quads-changed')
     await el.ready
     parsers.set(format, quads)
@@ -59,7 +162,9 @@ describe('RdfjsEditor', () => {
     // given
     const format = 'application/x-rdf-test-unchanged'
     parsers.set(format, quads)
-    const el = fixtureSync(html`<rdf-editor format="${format}"></rdf-editor>`)
+    const el = fixtureSync(
+      html`<test-rdf-editor format="${format}"></test-rdf-editor>`
+    )
     await oneEvent(el, 'quads-changed')
     await el.ready
     const parsedQuads = el.quads
@@ -79,7 +184,9 @@ describe('RdfjsEditor', () => {
     parsers.set(format, quads, {
       schema: 'http://schema.org/',
     })
-    const el = fixtureSync(html`<rdf-editor format="${format}"></rdf-editor>`)
+    const el = fixtureSync(
+      html`<test-rdf-editor format="${format}"></test-rdf-editor>`
+    )
 
     // when
     const {
@@ -111,7 +218,10 @@ describe('RdfjsEditor', () => {
     for (const [format, value, root] of samples) {
       it(`highlights ${format}`, async () => {
         const el = await fixture(
-          html`<rdf-editor format="${format}" .value="${value}"></rdf-editor>`
+          html`<test-rdf-editor
+            format="${format}"
+            .value="${value}"
+          ></test-rdf-editor>`
         )
         await el.ready
 
@@ -124,10 +234,10 @@ describe('RdfjsEditor', () => {
     it('highlights JSON-LD keywords distinctly and updates them on edits', async () => {
       const value = String.raw`{"@context":{"name":"@id"},"\u0040type":"Person","@custom":"contains @context"}`
       const el = await fixture(
-        html`<rdf-editor
+        html`<test-rdf-editor
           format="application/ld+json"
           .value="${value}"
-        ></rdf-editor>`
+        ></test-rdf-editor>`
       )
       await el.ready
       const { contentDOM } = el.codeMirror.editor
@@ -157,7 +267,7 @@ describe('RdfjsEditor', () => {
 
     it('continues highlighting when a JSON-LD keyword cannot be decoded', async () => {
       const el = await fixture(
-        html`<rdf-editor format="application/ld+json"></rdf-editor>`
+        html`<test-rdf-editor format="application/ld+json"></test-rdf-editor>`
       )
       await el.ready
       const { contentDOM } = el.codeMirror.editor
@@ -181,7 +291,7 @@ describe('RdfjsEditor', () => {
     it('setting via property set code mirror mode', async () => {
       // given
       const el = await fixture(
-        html`<rdf-editor format="application/ld+json"></rdf-editor> `
+        html`<test-rdf-editor format="application/ld+json"></test-rdf-editor> `
       )
       await el.ready
 
@@ -196,10 +306,10 @@ describe('RdfjsEditor', () => {
     it('setting via property set code mirror mode', async () => {
       // given
       const el = await fixture(
-        html`<rdf-editor
+        html`<test-rdf-editor
           format="application/ld+json"
           .quads="${quads}"
-        ></rdf-editor> `
+        ></test-rdf-editor> `
       )
       await el.ready
 
@@ -214,10 +324,10 @@ describe('RdfjsEditor', () => {
     it('setting via property reflects attribute', async () => {
       // given
       const el = await fixture(
-        html`<rdf-editor
+        html`<test-rdf-editor
           format="application/ld+json"
           .quads="${quads}"
-        ></rdf-editor> `
+        ></test-rdf-editor> `
       )
       await el.ready
 
@@ -233,7 +343,7 @@ describe('RdfjsEditor', () => {
     it('setting via attribute set code mirror mode', async () => {
       // given
       const el = await fixture(
-        html`<rdf-editor format="application/ld+json"></rdf-editor> `
+        html`<test-rdf-editor format="application/ld+json"></test-rdf-editor> `
       )
       await el.ready
 
@@ -250,11 +360,11 @@ describe('RdfjsEditor', () => {
       const before = 'foo'
       const after = 'bar'
       const el = await fixture(
-        html`<rdf-editor
+        html`<test-rdf-editor
           format="application/ld+json"
           .value="${before}"
           .quads="${quads}"
-        ></rdf-editor>`
+        ></test-rdf-editor>`
       )
       await el.ready
       serializers.set('text/turtle', after)
@@ -273,12 +383,12 @@ describe('RdfjsEditor', () => {
       const before = 'foo'
       const after = 'bar'
       const el = await fixture(
-        html`<rdf-editor
+        html`<test-rdf-editor
           format="application/ld+json"
           .value="${before}"
           .quads="${quads}"
           no-reserialize
-        ></rdf-editor>`
+        ></test-rdf-editor>`
       )
       await el.ready
       serializers.set('text/turtle', after)
@@ -296,7 +406,9 @@ describe('RdfjsEditor', () => {
     it('dispatches event when parser is not found', async () => {
       // given
       const el = fixtureSync(
-        html`<rdf-editor format="application/x-rdf-test-missing"></rdf-editor>`
+        html`<test-rdf-editor
+          format="application/x-rdf-test-missing"
+        ></test-rdf-editor>`
       )
 
       // when
@@ -312,7 +424,9 @@ describe('RdfjsEditor', () => {
       // given
       const format = 'application/x-rdf-test-throws'
       parsers.set(format, new Error('Parsing fails'))
-      const el = fixtureSync(html`<rdf-editor format="${format}"></rdf-editor>`)
+      const el = fixtureSync(
+        html`<test-rdf-editor format="${format}"></test-rdf-editor>`
+      )
 
       // when
       const {
@@ -327,7 +441,9 @@ describe('RdfjsEditor', () => {
       // given
       const format = 'application/x-rdf-test-error'
       parsers.set(format, [])
-      const el = fixtureSync(html`<rdf-editor format="${format}"></rdf-editor>`)
+      const el = fixtureSync(
+        html`<test-rdf-editor format="${format}"></test-rdf-editor>`
+      )
       await oneEvent(el, 'quads-changed')
       await el.ready
       const error = Object.assign(new Error('Invalid RDF'), {
@@ -351,7 +467,9 @@ describe('RdfjsEditor', () => {
       const format = 'application/x-rdf-test-quads'
       const expected = [RDF.quad(RDF.blankNode(), rdf.type, schema.Person)]
       parsers.set(format, expected)
-      const el = fixtureSync(html`<rdf-editor format="${format}"></rdf-editor>`)
+      const el = fixtureSync(
+        html`<test-rdf-editor format="${format}"></test-rdf-editor>`
+      )
 
       // when
       const { detail } = await oneEvent(el, 'quads-changed')
@@ -363,7 +481,9 @@ describe('RdfjsEditor', () => {
 
     it('sets serialized string to the editor', async () => {
       // given
-      const el = await fixture(html`<rdf-editor format="foo/bar"></rdf-editor>`)
+      const el = await fixture(
+        html`<test-rdf-editor format="foo/bar"></test-rdf-editor>`
+      )
       await el.ready
       serializers.set('foo/bar', 'foo bar')
 
@@ -379,7 +499,10 @@ describe('RdfjsEditor', () => {
     it('sets serialized string to the editor, no matter the no-reserialize property', async () => {
       // given
       const el = await fixture(
-        html`<rdf-editor format="foo/bar" no-reserialize></rdf-editor>`
+        html`<test-rdf-editor
+          format="foo/bar"
+          no-reserialize
+        ></test-rdf-editor>`
       )
       await el.ready
       serializers.set('foo/bar', 'foo bar')
@@ -396,7 +519,7 @@ describe('RdfjsEditor', () => {
     it('nicely stringifies JSON-LD', async () => {
       // given
       const el = await fixture(
-        html`<rdf-editor format="application/ld+json"></rdf-editor>`
+        html`<test-rdf-editor format="application/ld+json"></test-rdf-editor>`
       )
       await el.ready
       serializers.set('application/ld+json', '{ "foo": "bar" }')
@@ -411,7 +534,9 @@ describe('RdfjsEditor', () => {
 
     it('dispatches event when serializing is done', async () => {
       // given
-      const el = await fixture(html`<rdf-editor format="foo/bar"></rdf-editor>`)
+      const el = await fixture(
+        html`<test-rdf-editor format="foo/bar"></test-rdf-editor>`
+      )
       await el.ready
       serializers.set('foo/bar', 'foo bar')
 
@@ -429,10 +554,10 @@ describe('RdfjsEditor', () => {
     it('serializes using default+additional prefixes', async () => {
       // given
       const el = await fixture(
-        html`<rdf-editor
+        html`<test-rdf-editor
           format="foo/bar"
           prefixes="schema,dcterms"
-        ></rdf-editor>`
+        ></test-rdf-editor>`
       )
       await el.ready
       serializers.set('foo/bar', 'foo bar')
@@ -458,11 +583,11 @@ describe('RdfjsEditor', () => {
         cc: 'http://example.com/cctv#',
       }
       const el = await fixture(
-        html`<rdf-editor
+        html`<test-rdf-editor
           format="foo/bar"
           prefixes="schema,cc"
           .customPrefixes="${customPrefixes}"
-        ></rdf-editor>`
+        ></test-rdf-editor>`
       )
       await el.ready
       serializers.set('foo/bar', 'foo bar')
@@ -495,11 +620,11 @@ describe('RdfjsEditor', () => {
         '': 'http://empty/prefix',
       }
       const el = await fixture(
-        html`<rdf-editor
+        html`<test-rdf-editor
           format="foo/bar"
           prefixes="schema"
           .customPrefixes="${customPrefixes}"
-        ></rdf-editor>`
+        ></test-rdf-editor>`
       )
       await el.ready
       serializers.set('foo/bar', 'foo bar')
@@ -522,7 +647,10 @@ describe('RdfjsEditor', () => {
     it('setter ignore falsy value', async () => {
       // given
       const el = await fixture(
-        html`<rdf-editor format="foo/bar" .quads="${quads}"></rdf-editor>`
+        html`<test-rdf-editor
+          format="foo/bar"
+          .quads="${quads}"
+        ></test-rdf-editor>`
       )
       await el.ready
 
@@ -553,7 +681,7 @@ describe('RdfjsEditor', () => {
     it('should reflect attribute', async () => {
       // given
       const editor = await fixture(
-        html`<rdf-editor format="foo/bar"></rdf-editor>`
+        html`<test-rdf-editor format="foo/bar"></test-rdf-editor>`
       )
       await editor.ready
 
@@ -568,7 +696,10 @@ describe('RdfjsEditor', () => {
     it('applies read-only mode on initialization and when toggled', async () => {
       // given
       const el = await fixture(
-        html`<rdf-editor format="application/ld+json" readonly></rdf-editor>`
+        html`<test-rdf-editor
+          format="application/ld+json"
+          readonly
+        ></test-rdf-editor>`
       )
       await el.ready
       expect(el.codeMirror.readonly).to.be.true
@@ -590,7 +721,10 @@ describe('RdfjsEditor', () => {
     it('setting triggers serialization', async () => {
       // given
       const el = await fixture(
-        html`<rdf-editor format="foo/bar" .quads="${quads}"></rdf-editor>`
+        html`<test-rdf-editor
+          format="foo/bar"
+          .quads="${quads}"
+        ></test-rdf-editor>`
       )
       await el.ready
       serializers.set('foo/bar', 'after')
@@ -607,11 +741,11 @@ describe('RdfjsEditor', () => {
     it('setting triggers serialization, also when no-reserialize is set', async () => {
       // given
       const el = await fixture(
-        html`<rdf-editor
+        html`<test-rdf-editor
           format="foo/bar"
           .quads="${quads}"
           no-reserialize
-        ></rdf-editor>`
+        ></test-rdf-editor>`
       )
       await el.ready
       serializers.set('foo/bar', 'after')
@@ -627,7 +761,9 @@ describe('RdfjsEditor', () => {
 
     it('setting does not serialize when dataset is empty', async () => {
       // given
-      const el = await fixture(html`<rdf-editor format="foo/bar"></rdf-editor>`)
+      const el = await fixture(
+        html`<test-rdf-editor format="foo/bar"></test-rdf-editor>`
+      )
       await el.ready
       serializers.set('foo/bar', 'after')
 
