@@ -412,27 +412,26 @@ describe('RdfjsEditor', () => {
       )
 
       // when
-      const {
-        detail: { notFound },
-      } = await oneEvent(el, 'parsing-failed')
+      const { detail } = await oneEvent(el, 'parsing-failed')
 
       // then
-      expect(notFound).to.eq(true)
+      expect(detail).to.deep.equal({ notFound: true })
     })
 
     it('dispatches event when parser throws', async () => {
       // given
       const format = 'application/x-rdf-test-throws'
-      parsers.set(format, new Error('Parsing fails'))
+      const error = new Error('Parsing fails')
+      parsers.set(format, error)
       const el = fixtureSync(
         html`<test-rdf-editor format="${format}"></test-rdf-editor>`
       )
 
       // when
-      const { detail: error } = await oneEvent(el, 'parsing-failed')
+      const { detail } = await oneEvent(el, 'parsing-failed')
 
       // then
-      expect(error).to.be.a('Error')
+      expect(detail.error).to.equal(error)
     })
 
     it('highlights the line reported by the RDF parser', async () => {

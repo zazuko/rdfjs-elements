@@ -209,7 +209,7 @@
               "type": {
                 "text": "CustomEvent<{ notFound?: boolean; error?: Error; }>"
               },
-              "description": "when the editor contents have changed and but failed to parse. Check `detail.noParser` (boolean) or `detail.error` properties for the reason",
+              "description": "when the editor contents fail to parse. `detail.notFound` is `true` when no parser is available for the format. Otherwise, `detail.error` contains the parser error.",
               "name": "parsing-failed"
             }
           ],

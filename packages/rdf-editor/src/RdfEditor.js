@@ -102,7 +102,7 @@ function parsedPrefixesEvent(parsedPrefixes) {
  * @prop {Quad[]} quads - get or sets the RDF/JS quads
  *
  * @fires {CustomEvent<{ quads: Quad[]; }>} quads-changed - when the editor contents have changed and have been successfully parsed
- * @fires {CustomEvent<{ notFound?: boolean; error?: Error; }>} parsing-failed - when the editor contents have changed and but failed to parse. Check `detail.noParser` (boolean) or `detail.error` properties for the reason
+ * @fires {CustomEvent<{ notFound?: boolean; error?: Error; }>} parsing-failed - when the editor contents fail to parse. `detail.notFound` is `true` when no parser is available for the format. Otherwise, `detail.error` contains the parser error.
  * @fires {CustomEvent<{ prefixes: Record<string, string>; }>} prefixes-parsed - prefixes returned by parser
  *
  */
@@ -208,7 +208,7 @@ export class RdfEditor extends Editor {
 
     const quadStream = this.$rdf.formats.parsers.import(format, inputStream)
     if (!quadStream) {
-      throw { notFound: true }
+      return undefined
     }
 
     quadStream.on('prefix', (prefix, ns) => {
@@ -222,6 +222,13 @@ export class RdfEditor extends Editor {
   }
 
   _publishParseResult(result, dispatch) {
+    if (!result) {
+      dispatch(
+        new CustomEvent('parsing-failed', { detail: { notFound: true } })
+      )
+      return
+    }
+
     const { quads, prefixes } = result
     this[Quads] = quads
     dispatch(

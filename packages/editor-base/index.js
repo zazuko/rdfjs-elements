@@ -244,7 +244,7 @@ export default class Editor extends LitElement {
 
       this.dispatchEvent(
         new CustomEvent('parsing-failed', {
-          detail: error,
+          detail: { error },
         })
       )
     } finally {

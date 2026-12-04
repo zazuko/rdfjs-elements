@@ -233,7 +233,7 @@ describe('SparqlEditor', () => {
     const { detail } = await oneEvent(el, 'parsing-failed')
 
     // then
-    expect(detail).to.be.ok
+    expect(detail.error).to.be.instanceOf(Error)
   })
 
   it('highlights text when parsing fails', async () => {
