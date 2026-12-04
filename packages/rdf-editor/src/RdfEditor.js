@@ -8,15 +8,21 @@ import {
   trigLanguage,
   turtleLanguage,
 } from '@kurrawongai/codemirror-lang-turtle12'
-import { mediaTypes } from '@rdfjs-elements/formats-pretty'
+import formats, { mediaTypes } from '@rdfjs-elements/formats-pretty'
 import * as builders from '@tpluscode/rdf-ns-builders'
 import Editor from '@rdfjs-elements/editor-base'
 import { jsonldHighlighting } from './jsonld.js'
+import { Environment as EnvironmentController } from 'lit-rdf/controllers.js'
+import FormatsFactory from '@rdfjs/formats/Factory.js'
+import DataFactory from '@rdfjs/data-model/Factory.js'
+import Environment from '@zazuko/env-core'
 
 const Quads = Symbol('parsed quads')
 const jsonLanguage = json()
 const xmlLanguage = xml()
 const notation3Language = StreamLanguage.define(turtle)
+
+const $rdf = Symbol('env')
 
 /**
  * A text editor custom element which parses and serializes RDF/JS Quads using a selected RDF format.
@@ -104,12 +110,22 @@ export class RdfEditor extends Editor {
       format: { type: String, reflect: true },
       quads: { type: Array },
       noReserialize: { type: Boolean, attribute: 'no-reserialize' },
+      reuseFormats: { type: Boolean, attribute: 'reuse-formats' },
     }
   }
 
   constructor() {
     super()
     this.noReserialize = false
+    this[$rdf] = new EnvironmentController(
+      this,
+      parent => {
+        this.$rdf = this._createEnv(parent)
+      },
+      this._createEnv()
+    )
+
+    this.$rdf = this[$rdf].value
   }
 
   /**
@@ -284,5 +300,21 @@ export class RdfEditor extends Editor {
         },
       })
     )
+  }
+
+  _createEnv(parent) {
+    const factories = []
+    if (!parent || !('literal' in parent)) {
+      factories.push(DataFactory)
+    }
+
+    if (this.reuseFormats && parent?.formats) {
+      return new Environment(factories, { parent })
+    }
+
+    factories.push(FormatsFactory)
+    const env = new Environment(factories, { parent })
+    env.formats.import(formats)
+    return env
   }
 }

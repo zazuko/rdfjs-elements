@@ -1,6 +1,42 @@
+import { fileURLToPath } from 'node:url'
+import { build } from 'esbuild'
+
+// Web Test Runner excludes virtual files with this prefix from coverage.
+const bundleUrl = '/__web-dev-server-rdf-literal.js'
+const resolveDir = fileURLToPath(new URL('.', import.meta.url))
+
 export default function factory() {
+  let bundle
+
   return {
     name: 'stream-faker',
+    resolveImport({ source }) {
+      return source === 'rdf-literal' ? bundleUrl : undefined
+    },
+    async serve({ path }) {
+      if (path !== bundleUrl) {
+        return undefined
+      }
+
+      // Bundle the CommonJS implementation and expose fromRdf as a native ESM export.
+      bundle ??= build({
+        stdin: {
+          contents: `const rdfLiteral = require('rdf-literal')
+export const { fromRdf } = rdfLiteral
+export default rdfLiteral`,
+          resolveDir,
+        },
+        bundle: true,
+        format: 'esm',
+        platform: 'browser',
+        write: false,
+      })
+
+      const {
+        outputFiles: [file],
+      } = await bundle
+      return { body: file.text, type: 'js' }
+    },
     transform(context) {
       if (context.url.match(/string-to-stream/)) {
         return {

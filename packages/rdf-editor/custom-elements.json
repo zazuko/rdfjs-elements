@@ -51,226 +51,14 @@
     {
       "kind": "javascript-module",
       "path": "rdf-editor.js",
-      "declarations": [
-        {
-          "kind": "class",
-          "description": "",
-          "name": "anonymous_0",
-          "mixins": [
-            {
-              "name": "EnvironmentMixin",
-              "package": "@rdfjs-elements/editor-base/EnvironmentMixin"
-            }
-          ],
-          "superclass": {
-            "name": "RdfEditor",
-            "module": "/src/RdfEditor.js"
-          },
-          "tagName": "rdf-editor",
-          "customElement": true,
-          "attributes": [
-            {
-              "name": "format",
-              "type": {
-                "text": "string"
-              },
-              "description": "Media type of the RDF serialization to use. Custom parsers and serializers must be added to `@rdfjs/formats-common`",
-              "fieldName": "format",
-              "inheritedFrom": {
-                "name": "RdfEditor",
-                "module": "src/RdfEditor.js"
-              }
-            },
-            {
-              "name": "quads",
-              "type": {
-                "text": "Quad[]"
-              },
-              "description": "get or sets the RDF/JS quads",
-              "return": {
-                "type": {
-                  "text": "Quad[]"
-                }
-              },
-              "fieldName": "quads",
-              "inheritedFrom": {
-                "name": "RdfEditor",
-                "module": "src/RdfEditor.js"
-              }
-            },
-            {
-              "name": "no-reserialize",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false",
-              "description": "Prevents the editor from serializing the quads when format changes",
-              "fieldName": "noReserialize",
-              "inheritedFrom": {
-                "name": "RdfEditor",
-                "module": "src/RdfEditor.js"
-              }
-            }
-          ],
-          "members": [
-            {
-              "kind": "field",
-              "name": "quads",
-              "privacy": "public",
-              "type": {
-                "text": "Quad[]"
-              },
-              "description": "get or sets the RDF/JS quads",
-              "return": {
-                "type": {
-                  "text": "Quad[]"
-                }
-              },
-              "attribute": "quads",
-              "inheritedFrom": {
-                "name": "RdfEditor",
-                "module": "src/RdfEditor.js"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "_parse",
-              "inheritedFrom": {
-                "name": "RdfEditor",
-                "module": "src/RdfEditor.js"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "__serialize",
-              "inheritedFrom": {
-                "name": "RdfEditor",
-                "module": "src/RdfEditor.js"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "_errorLine",
-              "parameters": [
-                {
-                  "name": "error"
-                }
-              ],
-              "inheritedFrom": {
-                "name": "RdfEditor",
-                "module": "src/RdfEditor.js"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "__notifyParsedPrefixes",
-              "parameters": [
-                {
-                  "name": "parsedPrefixes"
-                }
-              ],
-              "inheritedFrom": {
-                "name": "RdfEditor",
-                "module": "src/RdfEditor.js"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "noReserialize",
-              "privacy": "public",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false",
-              "description": "Prevents the editor from serializing the quads when format changes",
-              "attribute": "no-reserialize",
-              "inheritedFrom": {
-                "name": "RdfEditor",
-                "module": "src/RdfEditor.js"
-              }
-            },
-            {
-              "type": {
-                "text": "string"
-              },
-              "description": "The string representation of the RDF graph.",
-              "name": "value",
-              "kind": "field",
-              "inheritedFrom": {
-                "name": "RdfEditor",
-                "module": "src/RdfEditor.js"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "format",
-              "privacy": "public",
-              "type": {
-                "text": "string"
-              },
-              "description": "Media type of the RDF serialization to use. Custom parsers and serializers must be added to `@rdfjs/formats-common`",
-              "attribute": "format",
-              "reflects": true,
-              "inheritedFrom": {
-                "name": "RdfEditor",
-                "module": "src/RdfEditor.js"
-              }
-            }
-          ],
-          "events": [
-            {
-              "name": "parsing-failed",
-              "type": {
-                "text": "CustomEvent<{ notFound?: boolean; error?: Error; }>"
-              },
-              "description": "when the editor contents have changed and but failed to parse. Check `detail.noParser` (boolean) or `detail.error` properties for the reason",
-              "inheritedFrom": {
-                "name": "RdfEditor",
-                "module": "src/RdfEditor.js"
-              }
-            },
-            {
-              "name": "quads-changed",
-              "type": {
-                "text": "CustomEvent<{ quads: Quad[]; }>"
-              },
-              "description": "when the editor contents have changed and have been successfully parsed",
-              "inheritedFrom": {
-                "name": "RdfEditor",
-                "module": "src/RdfEditor.js"
-              }
-            },
-            {
-              "name": "serialized",
-              "type": {
-                "text": "CustomEvent"
-              },
-              "inheritedFrom": {
-                "name": "RdfEditor",
-                "module": "src/RdfEditor.js"
-              }
-            },
-            {
-              "name": "prefixes-parsed",
-              "type": {
-                "text": "CustomEvent<{ prefixes: Record<string, string>; }>"
-              },
-              "description": "prefixes returned by parser",
-              "inheritedFrom": {
-                "name": "RdfEditor",
-                "module": "src/RdfEditor.js"
-              }
-            }
-          ]
-        }
-      ],
+      "declarations": [],
       "exports": [
         {
           "kind": "custom-element-definition",
           "name": "rdf-editor",
           "declaration": {
-            "name": "anonymous_0",
-            "module": "rdf-editor.js"
+            "name": "RdfEditor",
+            "module": "/src/RdfEditor.js"
           }
         }
       ]
@@ -332,6 +120,15 @@
               ]
             },
             {
+              "kind": "method",
+              "name": "_createEnv",
+              "parameters": [
+                {
+                  "name": "parent"
+                }
+              ]
+            },
+            {
               "kind": "field",
               "name": "noReserialize",
               "privacy": "public",
@@ -341,6 +138,14 @@
               "default": "false",
               "description": "Prevents the editor from serializing the quads when format changes",
               "attribute": "no-reserialize"
+            },
+            {
+              "kind": "field",
+              "default": "new EnvironmentController( this, parent => { this.$rdf = this._createEnv(parent) }, this._createEnv() )"
+            },
+            {
+              "kind": "field",
+              "name": "$rdf"
             },
             {
               "type": {
@@ -360,6 +165,15 @@
               "description": "Media type of the RDF serialization to use. Custom parsers and serializers must be added to `@rdfjs/formats-common`",
               "attribute": "format",
               "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "reuseFormats",
+              "privacy": "public",
+              "type": {
+                "text": "boolean"
+              },
+              "attribute": "reuse-formats"
             }
           ],
           "events": [
@@ -421,12 +235,21 @@
               "default": "false",
               "description": "Prevents the editor from serializing the quads when format changes",
               "fieldName": "noReserialize"
+            },
+            {
+              "name": "reuse-formats",
+              "type": {
+                "text": "boolean"
+              },
+              "fieldName": "reuseFormats"
             }
           ],
           "superclass": {
             "name": "Editor",
             "package": "@rdfjs-elements/editor-base"
-          }
+          },
+          "tagName": "rdf-editor",
+          "customElement": true
         }
       ],
       "exports": [
