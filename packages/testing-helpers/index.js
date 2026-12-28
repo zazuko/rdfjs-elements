@@ -62,7 +62,7 @@ export default rdfLiteral`,
 export { default } from '@rdfjs-elements/testing/stream/index.js';`,
         }
       }
-      if (context.url.match(/node_modules\/.+\/sink-map\/index.js$/)) {
+      if (context.url.match(/node_modules\/@rdfjs\/sink-map\/index.js$/)) {
         return {
           body: `
             import { FakeSinkMap } from '@rdfjs-elements/testing/sink-map/index.js';

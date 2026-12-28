@@ -13,7 +13,7 @@
   "scripts": {
     "analyze": "npm run analyze --workspaces --if-present",
     "build": "npm run build --workspaces --if-present",
-    "test": "npm run test:components && npm run test:formats",
+    "test": "npm run test:components && npm run test:formats && node --test test/testing-helpers.test.js",
     "test:components": "wtr",
     "test:formats": "c8 -o coverage/formats mocha packages/formats",
     "lint:eslint": "eslint --quiet --ext .js,.html .",
