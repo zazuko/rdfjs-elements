@@ -1,0 +1,328 @@
+{
+  "schemaVersion": "1.0.0",
+  "readme": "",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "formats.js",
+      "declarations": [],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "*",
+          "declaration": {
+            "name": "*",
+            "package": "@rdfjs-elements/formats-pretty"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "default",
+          "declaration": {
+            "name": "formats",
+            "module": "formats.js"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "index.js",
+      "declarations": [],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "RdfEditor",
+          "declaration": {
+            "name": "RdfEditor",
+            "module": "./src/RdfEditor.js"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "mediaTypes",
+          "declaration": {
+            "name": "mediaTypes",
+            "package": "@rdfjs-elements/formats-pretty"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "rdf-editor.js",
+      "declarations": [],
+      "exports": [
+        {
+          "kind": "custom-element-definition",
+          "name": "rdf-editor",
+          "declaration": {
+            "name": "RdfEditor",
+            "module": "/src/RdfEditor.js"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "demo/index.js",
+      "declarations": [],
+      "exports": []
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/RdfEditor.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "A text editor custom element which parses and serializes RDF/JS Quads using a selected RDF format.\n\n## Usage\n\nThe element requires a single property/attribute `format` which should be an RDF serialization media type supported by\n`@rdfjs/formats-common` package.\n\nThe element is easiest to bootstrap by setting the `value` property **before** first render. This property is\nonly used to provide the initial contents of the editor as it is parsed on first render, when the element has been added\nto the page.\n\n```js\nimport '@rdfjs-elements/rdf-editor'\nimport { html } from 'lit'\n\nconst jsonld = {\n  '@context': {\n    '@base': 'http://example.com/',\n    '@vocab': 'http://schema.org/'\n  },\n  '@id': 'john-doe',\n  '@type': 'Person',\n  '@name': 'John Doe'\n}\n\nconst initialValue = JSON.stringify(jsonld, null, 2)\n\nconst template = html`<rdf-editor format=\"application/ld+json\" .value=\"${initialValue}\"></rdf-editor>`\n```\n\nBy default most common formats are supported\n\n- JSON-LD\n- N-Triples\n- N-Quads\n- RDF/XML\n- Turtle/N3\n- TriG\n\nCodeMirror 6 provides syntax highlighting. The Kurrawong modes use RDF 1.2 draft\ngrammars for Turtle, TriG, N-Triples, and N-Quads. JSON-LD uses the JSON grammar\nwith distinct highlighting for JSON-LD keywords. N3 uses the Turtle tokenizer\nand RDF/XML uses the XML grammar. The registered RDF/JS parser determines\nwhich documents the component accepts.",
+          "name": "RdfEditor",
+          "members": [
+            {
+              "kind": "field",
+              "name": "quads",
+              "privacy": "public",
+              "type": {
+                "text": "Quad[]"
+              },
+              "description": "get or sets the RDF/JS quads",
+              "return": {
+                "type": {
+                  "text": "Quad[]"
+                }
+              },
+              "attribute": "quads"
+            },
+            {
+              "kind": "method",
+              "name": "_parse"
+            },
+            {
+              "kind": "method",
+              "name": "_publishParseResult",
+              "parameters": [
+                {
+                  "name": "result"
+                },
+                {
+                  "name": "dispatch"
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "__serialize"
+            },
+            {
+              "kind": "method",
+              "name": "_errorLine",
+              "parameters": [
+                {
+                  "name": "error"
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "__notifyParsedPrefixes",
+              "parameters": [
+                {
+                  "name": "parsedPrefixes"
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "_createEnv",
+              "parameters": [
+                {
+                  "name": "parent"
+                }
+              ]
+            },
+            {
+              "kind": "field",
+              "name": "noReserialize",
+              "privacy": "public",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Prevents the editor from serializing the quads when format changes",
+              "attribute": "no-reserialize"
+            },
+            {
+              "kind": "field",
+              "name": "$rdf"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The string representation of the RDF graph.",
+              "name": "value",
+              "kind": "field"
+            },
+            {
+              "kind": "field",
+              "name": "format",
+              "privacy": "public",
+              "type": {
+                "text": "string"
+              },
+              "description": "Media type of the RDF serialization to use. Custom parsers and serializers must be added to `@rdfjs/formats-common`",
+              "attribute": "format",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "reuseFormats",
+              "privacy": "public",
+              "type": {
+                "text": "boolean"
+              },
+              "attribute": "reuse-formats"
+            }
+          ],
+          "events": [
+            {
+              "name": "serialized",
+              "type": {
+                "text": "CustomEvent"
+              }
+            },
+            {
+              "name": "prefixes-parsed",
+              "type": {
+                "text": "CustomEvent<{ prefixes: Record<string, string>; }>"
+              },
+              "description": "prefixes returned by parser"
+            },
+            {
+              "type": {
+                "text": "CustomEvent<{ quads: Quad[]; }>"
+              },
+              "description": "when the editor contents have changed and have been successfully parsed",
+              "name": "quads-changed"
+            },
+            {
+              "type": {
+                "text": "CustomEvent<{ notFound?: boolean; error?: Error; }>"
+              },
+              "description": "when the editor contents fail to parse. `detail.notFound` is `true` when no parser is available for the format. Otherwise, `detail.error` contains the parser error.",
+              "name": "parsing-failed"
+            }
+          ],
+          "attributes": [
+            {
+              "name": "format",
+              "type": {
+                "text": "string"
+              },
+              "description": "Media type of the RDF serialization to use. Custom parsers and serializers must be added to `@rdfjs/formats-common`",
+              "fieldName": "format"
+            },
+            {
+              "name": "quads",
+              "type": {
+                "text": "Quad[]"
+              },
+              "description": "get or sets the RDF/JS quads",
+              "return": {
+                "type": {
+                  "text": "Quad[]"
+                }
+              },
+              "fieldName": "quads"
+            },
+            {
+              "name": "no-reserialize",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Prevents the editor from serializing the quads when format changes",
+              "fieldName": "noReserialize"
+            },
+            {
+              "name": "reuse-formats",
+              "type": {
+                "text": "boolean"
+              },
+              "fieldName": "reuseFormats"
+            }
+          ],
+          "superclass": {
+            "name": "Editor",
+            "package": "@rdfjs-elements/editor-base"
+          },
+          "tagName": "rdf-editor",
+          "customElement": true
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "RdfEditor",
+          "declaration": {
+            "name": "RdfEditor",
+            "module": "src/RdfEditor.js"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/jsonld.js",
+      "declarations": [
+        {
+          "kind": "variable",
+          "name": "jsonldHighlighting",
+          "type": {
+            "text": "array"
+          },
+          "default": "[ EditorView.baseTheme({ '.cm-jsonld-keyword': { fontWeight: 'bold' }, }), ViewPlugin.fromClass( class { constructor(view) { this.decorations = keywordDecorations(view) } update(update) { if ( update.docChanged || update.viewportChanged || syntaxTree(update.startState) !== syntaxTree(update.state) ) { this.decorations = keywordDecorations(update.view) } } }, { decorations: plugin => plugin.decorations } ), ]"
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "jsonldHighlighting",
+          "declaration": {
+            "name": "jsonldHighlighting",
+            "module": "src/jsonld.js"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/stream.js",
+      "declarations": [
+        {
+          "kind": "variable",
+          "name": "toStream",
+          "default": "stringToStream"
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "Readable",
+          "declaration": {
+            "name": "Readable",
+            "package": "readable-stream"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "toStream",
+          "declaration": {
+            "name": "toStream",
+            "module": "src/stream.js"
+          }
+        }
+      ]
+    }
+  ]
+}

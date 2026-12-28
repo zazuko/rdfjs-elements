@@ -1,0 +1,1 @@
+import{t as e}from"./sink-UaazgCsI.js";import{f as t,i as n,o as r}from"./index-W-CW0BhP.js";import{t as i}from"./readable-CkwfsUTU.js";var a=t(r(),1),o=class{constructor(e){let t=new a.Transform({objectMode:!0,transform:(e,t,r)=>{r(null,`${n(e)}\n`)}});return e.pipe(t),i(t)}},s=class extends e{constructor(){super(o)}};export{s as default};
