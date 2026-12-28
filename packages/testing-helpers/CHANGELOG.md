@@ -1,5 +1,11 @@
 # @rdfjs-elements/testing
 
+## 0.1.2
+
+### Patch Changes
+
+- e510311: Only replace `@rdfjs/sink-map` so Web Test Runner can load `FakeSinkMap` when the testing helpers are installed in `node_modules`.
+
 ## 0.1.1
 
 ### Patch Changes
