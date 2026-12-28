@@ -13,9 +13,10 @@
   "scripts": {
     "analyze": "npm run analyze --workspaces --if-present",
     "build": "npm run build --workspaces --if-present",
-    "test": "npm run test:components && npm run test:formats && node --test test/testing-helpers.test.js",
+    "test": "npm run test:components && npm run test:formats && npm run test:helpers",
     "test:components": "wtr",
     "test:formats": "c8 -o coverage/formats mocha packages/formats",
+    "test:helpers": "c8 -o coverage/testing-helpers mocha packages/testing-helpers/test",
     "lint:eslint": "eslint --quiet --ext .js,.html .",
     "format:eslint": "eslint --quiet --ext .js,.html . --fix",
     "lint:prettier": "prettier \"**/*.js\" --check --ignore-path .eslintignore",
